@@ -45,15 +45,14 @@ class WebsiteBlockerService : AccessibilityService() {
             try {
                 val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val configuredDomain = prefs.getString(KEY_TARGET_DOMAIN, "")?.trim().orEmpty()
-                if (configuredDomain.isBlank()) {
-                    ticker.postDelayed(this, 1000)
-                    return
+                if (configuredDomain.isNotBlank()) {
+                    evaluateTimerState(prefs, configuredDomain)
                 }
-
-                evaluateTimerState(prefs, configuredDomain)
             } catch (e: Exception) {
                 Log.e(TAG, "Ticker error: ${e.message}")
-            } finally {
+            }
+
+            if (isTickerRunning) {
                 ticker.postDelayed(this, 1000)
             }
         }
