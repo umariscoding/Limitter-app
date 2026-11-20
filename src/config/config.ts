@@ -30,4 +30,6 @@ export const API = {
   BillingVerifyPurchase: "/api/billing/verify-purchase",
   BillingRefresh: "/api/billing/refresh",
   BillingPurchases: "/api/billing/purchases",
+
+  AnalyticsEvent: "/api/analytics/event",
 };
