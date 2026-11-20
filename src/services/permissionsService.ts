@@ -8,6 +8,7 @@ import {
 import { showAlert } from '../components/AppAlert';
 
 import { LimitterModule, warnIfCustomNativeMissing } from "../config/nativeModules";
+import { logAnalyticsEvent } from "./analyticsService";
 
 // Must match android/app/src/main/res/values/strings.xml app_name (launcher + Usage access list).
 const ANDROID_APP_LABEL = "Limitter";
@@ -231,8 +232,11 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
       // they aren't stuck unable to use the app. The real status (still
       // missing) is preserved in what we return below.
       skipped.add(step);
+      logAnalyticsEvent("permission_denied", { step });
       continue;
     }
+
+    logAnalyticsEvent("permission_step_viewed", { step });
 
     if (step === "notifications") {
       // Unlike usage/overlay/battery, this can be granted with a direct
@@ -241,7 +245,10 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
         await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
       } catch { /* best effort */ }
       status = await checkPermissions();
-      if (status.notifications) continue;
+      if (status.notifications) {
+        logAnalyticsEvent("permission_granted", { step });
+        continue;
+      }
 
       // Already denied once — the system won't show the dialog again, so
       // fall back to the same settings-prompt flow as the other steps.
@@ -250,6 +257,7 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
       await openStepSettings(step);
       await waiter;
       status = await checkPermissions();
+      if (status.notifications) logAnalyticsEvent("permission_granted", { step });
       continue;
     }
 
@@ -265,5 +273,7 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
       await delay(BATTERY_RECHECK_DELAY_MS);
       status = await checkPermissions();
     }
+
+    if (status[step]) logAnalyticsEvent("permission_granted", { step });
   }
 };

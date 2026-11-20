@@ -16,6 +16,7 @@ import { BaseButton, TextInput, Toast } from "../../components";
 import { Image } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { signUp } from "../auth/firebaseAuthService";
+import { logAnalyticsEvent } from "../services/analyticsService";
 
 const logo = require("../assets/logo.png");
 
@@ -48,6 +49,7 @@ const SignupScreen: React.FC = () => {
 
     Keyboard.dismiss();
     setIsLoading(true);
+    logAnalyticsEvent("signup_started");
 
     try {
       await signUp(email.trim(), password, name.trim() || email.split("@")[0]);
