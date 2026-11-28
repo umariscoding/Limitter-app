@@ -65,7 +65,7 @@ async function runStartupRestoreScan(
   let restored = 0;
 
   for (const [policyId, marker] of Object.entries(allMarkers)) {
-    if (typeof marker.untilTs !== 'number' || marker.untilTs >= now) continue;
+    if (!marker || typeof marker.untilTs !== 'number' || marker.untilTs >= now) continue;
 
     const policy = policies.find(p => p.id === policyId);
     if (!policy) continue;
@@ -143,7 +143,7 @@ export function useLockStateSync(accountId: string | undefined) {
     if (startupScanRanRef.current) return;
     if (!rtdbInitializedRef.current) return;
     const policies = currentPoliciesRef.current;
-    if (policies.length === 0) return;
+    if (!policies || policies.length === 0) return;
     startupScanRanRef.current = true;
     void (async () => {
       try {
@@ -176,7 +176,7 @@ export function useLockStateSync(accountId: string | undefined) {
 
       const prevPolicies = currentPoliciesRef.current;
       for (const [, lock] of Object.entries(locks)) {
-        if (!lock.isLocked || !lock.targetKey) continue;
+        if (!lock || !lock.isLocked || !lock.targetKey || typeof lock.targetKey !== 'string') continue;
         if (typeof lock.blockedUntil === 'number' && lock.blockedUntil <= now) continue;
 
         const raw = lock.targetKey.trim().toLowerCase();
@@ -203,7 +203,7 @@ export function useLockStateSync(accountId: string | undefined) {
       // name — which is the same pattern the newly-blocked loop above uses.
       const currentLockedTargets = new Set<string>();
       for (const lock of Object.values(locks)) {
-        if (!lock || !lock.isLocked || !lock.targetKey) continue;
+        if (!lock || !lock.isLocked || !lock.targetKey || typeof lock.targetKey !== 'string') continue;
         if (typeof lock.blockedUntil !== 'number' || lock.blockedUntil <= now) continue;
         currentLockedTargets.add(lock.targetKey.trim().toLowerCase());
       }

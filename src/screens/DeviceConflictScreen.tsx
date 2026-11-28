@@ -53,9 +53,9 @@ export default function DeviceConflictScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { setAccountData } = useUser();
-  const devices: ExistingDevice[] = route.params?.devices || [];
-  const emailParam: string = route.params?.email || "";
-  const passwordParam: string = route.params?.password || "";
+  const devices: ExistingDevice[] = Array.isArray(route?.params?.devices) ? route.params.devices : [];
+  const emailParam: string = route?.params?.email || "";
+  const passwordParam: string = route?.params?.password || "";
   const [replacing, setReplacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

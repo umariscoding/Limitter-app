@@ -108,15 +108,15 @@ export class GoogleProvider implements BillingProvider {
     ]);
     const subAny = subResult as any;
     const conAny = consumableResult as any;
-    const subscriptions = (subAny?.subscriptions ?? []).map(mapProduct);
-    const consumables = (conAny?.products ?? []).map(mapProduct);
+    const subscriptions = (Array.isArray(subAny?.subscriptions) ? subAny.subscriptions : []).map(mapProduct);
+    const consumables = (Array.isArray(conAny?.products) ? conAny.products : []).map(mapProduct);
     return { subscriptions, consumables };
   }
 
   async getActivePurchases(): Promise<BillingPurchase[]> {
     try {
       const purchases = await RNIap.getAvailablePurchases();
-      return purchases.map(mapPurchase);
+      return (purchases || []).map(mapPurchase);
     } catch {
       return [];
     }
@@ -154,19 +154,33 @@ export class GoogleProvider implements BillingProvider {
     }
 
     const purchasePromise = waitForPurchase(productId);
-    await RNIap.requestPurchase({
-      request: { google: googleRequest },
-      type: "subs",
-    });
+    // Avoid an unhandled rejection if requestPurchase itself throws (or the
+    // purchase listener rejects) before we get to await this promise.
+    purchasePromise.catch(() => {});
+    try {
+      await RNIap.requestPurchase({
+        request: { google: googleRequest },
+        type: "subs",
+      });
+    } catch (err) {
+      clearPending();
+      throw err;
+    }
     return mapPurchase(await purchasePromise);
   }
 
   async buyConsumable(productId: string): Promise<BillingPurchase> {
     const purchasePromise = waitForPurchase(productId);
-    await RNIap.requestPurchase({
-      request: { google: { skus: [productId] } },
-      type: "in-app",
-    });
+    purchasePromise.catch(() => {});
+    try {
+      await RNIap.requestPurchase({
+        request: { google: { skus: [productId] } },
+        type: "in-app",
+      });
+    } catch (err) {
+      clearPending();
+      throw err;
+    }
     return mapPurchase(await purchasePromise);
   }
 

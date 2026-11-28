@@ -108,7 +108,9 @@ export default function DashboardScreen() {
   );
 
   useEffect(() => {
-    requestRequiredPermissions();
+    requestRequiredPermissions().catch(err =>
+      console.error('[DashboardScreen] requestRequiredPermissions failed:', err),
+    );
     cleanupStaleMarkers().catch(err =>
       console.error('[DashboardScreen] cleanupStaleMarkers failed:', err),
     );
@@ -134,6 +136,8 @@ export default function DashboardScreen() {
       const policiesPromise = fetchPolicies();
       const planPromise = getPlanLimits(true).then(data => setPlanLimits(data)).catch(() => {});
       await Promise.all([policiesPromise, planPromise]);
+    } catch (err) {
+      console.error('[DashboardScreen] fetchLimits failed:', err);
     } finally {
       fetchInProgressRef.current = false;
       setRefreshing(false);
@@ -198,7 +202,7 @@ export default function DashboardScreen() {
     fetchLimits();
   };
   useEffect(() => {
-    preloadInstalledApps();
+    preloadInstalledApps().catch(() => {});
   }, []);
   const lastFetchRef = useRef(0);
 
@@ -233,6 +237,10 @@ export default function DashboardScreen() {
           { text: 'Upgrade', onPress: () => navigation.navigate('SubscriptionPlansScreen') },
         ]);
       }
+    }).catch(err => {
+      // Plan check failed (offline etc.) — leave the sheet open; createLimit
+      // re-validates and reports its own error on submit.
+      console.warn('[DashboardScreen] canCreatePolicy failed:', err?.message || err);
     });
   };
 

@@ -31,7 +31,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   return (
     <View style={style}>
       <View style={orientation === 'vertical' ? styles.verticalContainer : styles.horizontalContainer}>
-        {options.map((option) => {
+        {(options || []).map((option) => {
           const isChecked = value === option.value;
           return (
             <TouchableOpacity

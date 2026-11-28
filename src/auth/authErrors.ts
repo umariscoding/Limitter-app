@@ -7,8 +7,8 @@
 const RAW_SDK_PATTERN = /^(Firebase:|[A-Z0-9_]{4,}$|auth\/|Error:)/;
 
 export function friendlyAuthMessage(err: any, fallback: string): string {
-  const code: string = err?.code || "";
-  const message: string = err?.message || "";
+  const code: string = typeof err?.code === "string" ? err.code : "";
+  const message: string = typeof err?.message === "string" ? err.message : "";
 
   if (code === "device/limit-reached") {
     return "Device limit reached. Remove Limitter from your other phone, then try again.";

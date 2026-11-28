@@ -87,7 +87,13 @@ export default function SideDrawer({ visible, active, onClose }: SideDrawerProps
 
   const handleNav = (screen: string) => {
     onClose();
-    setTimeout(() => navigation.navigate(screen), 150);
+    setTimeout(() => {
+      try {
+        navigation.navigate(screen);
+      } catch (err) {
+        console.warn('[SideDrawer] navigation failed:', err);
+      }
+    }, 150);
   };
 
   return (

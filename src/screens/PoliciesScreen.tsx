@@ -25,6 +25,7 @@ import HamburgerButton from '../components/HamburgerButton';
 import { Pencil, Trash2, X, AlertTriangle, Lock } from 'lucide-react-native';
 import AppIcon from '../components/AppIcon';
 import TickBar from '../components/TickBar';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { colors, font, radius, tabular } from '../theme';
 import {
   isValidHHMM,
@@ -40,6 +41,7 @@ import { showAlert } from '../components/AppAlert';
 import TimeOfDayPicker from '../components/TimeOfDayPicker';
 
 export default function PoliciesScreen() {
+  const keyboardHeight = useKeyboardHeight();
   const navigation = useNavigation<any>();
   const { user } = useUser();
   const { policies, isLoading: loading, setPolicies } = usePolicyContext();
@@ -73,8 +75,8 @@ export default function PoliciesScreen() {
     if (hasFetchedRef.current) return;
 
     hasFetchedRef.current = true;
-    fetchRef.current();
-    getPlanLimits().then(limits => setCustomTimersAllowed(limits.customTimers)).catch(() => {});
+    fetchRef.current().catch(() => {});
+    getPlanLimits().then(limits => setCustomTimersAllowed(limits?.customTimers ?? null)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function PoliciesScreen() {
 
     const delay = nearest - now + 2000;
     const timer = setTimeout(() => {
-      fetchRef.current();
+      fetchRef.current().catch(() => {});
     }, delay);
 
     return () => clearTimeout(timer);
@@ -363,7 +365,7 @@ export default function PoliciesScreen() {
       )}
 
       <Modal visible={editModalVisible} transparent animationType="slide" onRequestClose={() => setEditModalVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.modalOverlay}>
+        <View style={[s.modalOverlay, { paddingBottom: keyboardHeight }]}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
             <View style={s.modalHeader}>
@@ -429,7 +431,7 @@ export default function PoliciesScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       <Modal visible={lockModalVisible} transparent animationType="slide" onRequestClose={() => setLockModalVisible(false)}>
@@ -506,7 +508,7 @@ const s = StyleSheet.create({
   flex1: { flex: 1 },
   btnPrimary: { backgroundColor: colors.accent },
   btnPrimaryText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
-  btnDark: { backgroundColor: colors.text },
+  btnDark: { backgroundColor: colors.accent },
   btnSecondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
   btnSecondaryText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
   btnDestructive: { backgroundColor: colors.negativeSoft, borderWidth: 1, borderColor: colors.negativeLine },

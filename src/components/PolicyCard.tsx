@@ -121,7 +121,7 @@ const s = StyleSheet.create({
   bar: { marginTop: 12 },
 
   btn: { height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  btnPrimary: { backgroundColor: colors.text },
+  btnPrimary: { backgroundColor: colors.accent },
   btnPrimaryText: { fontFamily: font.medium, fontSize: 15, color: '#FFFFFF' },
   btnSecondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
   btnSecondaryText: { fontFamily: font.medium, fontSize: 15, color: colors.text },

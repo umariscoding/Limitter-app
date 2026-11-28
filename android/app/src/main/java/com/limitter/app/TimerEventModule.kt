@@ -1,5 +1,6 @@
 package com.limitter.app
 
+import android.util.Log
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
@@ -10,7 +11,7 @@ class TimerEventModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
 
     companion object {
-        private var reactCtx: ReactApplicationContext? = null
+        @Volatile private var reactCtx: ReactApplicationContext? = null
 
         fun sendTickEvent(
             packageName: String,
@@ -20,6 +21,7 @@ class TimerEventModule(private val reactContext: ReactApplicationContext) :
             status: String
         ) {
             val ctx = reactCtx ?: return
+            if (!ctx.hasActiveReactInstance()) return
             try {
                 val map = WritableNativeMap()
                 map.putString("package", packageName)
@@ -29,11 +31,14 @@ class TimerEventModule(private val reactContext: ReactApplicationContext) :
                 map.putString("status", status)
                 ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                     .emit("TIMER_TICK", map)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w("TimerEventModule", "emit failed", e)
+            }
         }
 
         fun sendBlockedEvent(packageName: String, appName: String) {
             val ctx = reactCtx ?: return
+            if (!ctx.hasActiveReactInstance()) return
             try {
                 val map = WritableNativeMap()
                 map.putString("package", packageName)
@@ -41,11 +46,14 @@ class TimerEventModule(private val reactContext: ReactApplicationContext) :
                 map.putDouble("blockedAt", System.currentTimeMillis().toDouble())
                 ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                     .emit("TIMER_BLOCKED", map)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w("TimerEventModule", "emit failed", e)
+            }
         }
 
         fun sendSessionEndEvent(packageName: String, appName: String, sessionSeconds: Int) {
             val ctx = reactCtx ?: return
+            if (!ctx.hasActiveReactInstance()) return
             try {
                 val map = WritableNativeMap()
                 map.putString("package", packageName)
@@ -53,7 +61,9 @@ class TimerEventModule(private val reactContext: ReactApplicationContext) :
                 map.putInt("sessionSeconds", sessionSeconds)
                 ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                     .emit("TIMER_SESSION_END", map)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w("TimerEventModule", "emit failed", e)
+            }
         }
     }
 

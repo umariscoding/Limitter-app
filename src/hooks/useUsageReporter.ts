@@ -95,7 +95,9 @@ function enqueueUsage(entry: QueueEntry) {
   // Debounced save to AsyncStorage
   if (queueSaveTimer) clearTimeout(queueSaveTimer);
   queueSaveTimer = setTimeout(() => {
-    AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(usageQueue)).catch(() => {});
+    try {
+      AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(usageQueue)).catch(() => {});
+    } catch {}
   }, SAVE_DEBOUNCE_MS);
 }
 
@@ -119,7 +121,7 @@ async function replayUsageQueue() {
 
   const remaining: QueueEntry[] = [];
   for (const entry of usageQueue) {
-    if (entry.deltaSeconds <= 0) continue;
+    if (!entry || !(entry.deltaSeconds > 0)) continue;
     try {
       await recordUsageAPI(entry.policyId, entry.deviceId, entry.deltaSeconds);
       console.log(`[UsageReporter] Replay queue success for ${entry.policyId}`);
@@ -185,7 +187,7 @@ export function useUsageReporter(
   const policyByPackage = useRef<Map<string, { policyId: string; maxMinutes: number; targetKey: string }>>(new Map());
   useEffect(() => {
     const map = new Map<string, { policyId: string; maxMinutes: number; targetKey: string }>();
-    for (const p of policies) {
+    for (const p of policies || []) {
       const pkg = getPolicyPackageKey(p);
       if (pkg && p.id) map.set(pkg, { policyId: p.id, maxMinutes: p.max_time_minutes, targetKey: pkg });
     }
@@ -195,7 +197,9 @@ export function useUsageReporter(
   // Recover crashed sessions on mount
   useEffect(() => {
     if (!deviceId) return;
-    recoverAndFlushStaleSessions(deviceId);
+    recoverAndFlushStaleSessions(deviceId).catch(err =>
+      console.error('[UsageReporter] recoverAndFlushStaleSessions failed:', err?.message || err),
+    );
   }, [deviceId]);
 
   // ─── Send tick to Realtime DB (every 15s) ───
@@ -212,6 +216,7 @@ export function useUsageReporter(
 
     tickingRef.current = true;
 
+    try {
     for (const [pkg, session] of toTick) {
       const delta = session.unsentDelta;
 
@@ -225,9 +230,9 @@ export function useUsageReporter(
           targetKey: session.targetKey,
         });
         
-        console.log(`[UsageReporter] Tick success for ${session.policyId} (target: ${session.targetKey}). Total: ${response.totalUsageSeconds}/${session.limitSeconds}`);
+        console.log(`[UsageReporter] Tick success for ${session.policyId} (target: ${session.targetKey}). Total: ${response?.totalUsageSeconds}/${session.limitSeconds}`);
 
-        if (response.wasReset) {
+        if (response?.wasReset) {
           session.accumulatedSeconds = 0;
           session.lastSentSeconds = 0;
           session.lastFlushedSeconds = 0;
@@ -249,7 +254,7 @@ export function useUsageReporter(
         session.lastSentSeconds = session.accumulatedSeconds;
         session.unsentDelta = 0;
 
-        const serverUsed = response.totalUsageSeconds || 0;
+        const serverUsed = response?.totalUsageSeconds || 0;
         const localUsed = session.accumulatedSeconds;
         if (serverUsed > localUsed) {
           session.accumulatedSeconds = serverUsed;
@@ -266,7 +271,11 @@ export function useUsageReporter(
       }
     }
 
-    tickingRef.current = false;
+    } catch (err: any) {
+      console.error('[UsageReporter] Tick loop failed:', err?.message || err);
+    } finally {
+      tickingRef.current = false;
+    }
   };
 
   // ─── Flush to Firestore (every 2 min + on background) ───
@@ -283,6 +292,7 @@ export function useUsageReporter(
 
     flushingRef.current = true;
 
+    try {
     for (const [_, session] of toFlush) {
       const flushDelta = session.accumulatedSeconds - session.lastFlushedSeconds;
       if (flushDelta <= 0) continue;
@@ -303,7 +313,11 @@ export function useUsageReporter(
     }
 
     await AsyncStorage.removeItem(STORAGE_KEY);
-    flushingRef.current = false;
+    } catch (err: any) {
+      console.error('[UsageReporter] Flush loop failed:', err?.message || err);
+    } finally {
+      flushingRef.current = false;
+    }
   };
 
   // ─── Native timer tick listener ───
@@ -343,7 +357,7 @@ export function useUsageReporter(
           accumulatedSeconds: 1,
           lastSentSeconds: 0,
           lastFlushedSeconds: 0,
-          limitSeconds: policyInfo.maxMinutes * 60,
+          limitSeconds: (Number(policyInfo.maxMinutes) || 0) * 60,
           unsentDelta: 1,
         });
       }
@@ -351,7 +365,7 @@ export function useUsageReporter(
       // Debounced save to AsyncStorage for crash protection
       if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
       saveDebounceRef.current = setTimeout(() => {
-        saveSessionsToStorage(sessionsRef.current);
+        saveSessionsToStorage(sessionsRef.current).catch(() => {});
       }, SAVE_DEBOUNCE_MS);
     });
 
@@ -412,7 +426,9 @@ export function useUsageReporter(
   // Replay queued usage on reconnect
   useEffect(() => {
     const unsub = onReconnect(() => {
-      replayUsageQueue();
+      replayUsageQueue().catch(err =>
+        console.error('[UsageReporter] replayUsageQueue failed:', err?.message || err),
+      );
     });
     return unsub;
   }, []);

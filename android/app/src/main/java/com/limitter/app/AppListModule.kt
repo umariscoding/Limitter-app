@@ -35,14 +35,18 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
             val result = WritableNativeArray()
 
             for (info in resolveInfos) {
-                val packageName = info.activityInfo.packageName
+                val packageName = info.activityInfo?.packageName ?: continue
 
                 // Skip duplicates and our own app
                 if (seen.contains(packageName)) continue
                 if (packageName == reactContext.packageName) continue
                 seen.add(packageName)
 
-                val appName = info.loadLabel(pm)?.toString() ?: packageName
+                val appName = try {
+                    info.loadLabel(pm)?.toString() ?: packageName
+                } catch (_: Exception) {
+                    packageName
+                }
 
                 val map = WritableNativeMap()
                 map.putString("packageName", packageName)
@@ -67,6 +71,8 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
             promise.resolve(drawableToBase64(drawable))
         } catch (e: Exception) {
             promise.resolve(null)
+        } catch (e: OutOfMemoryError) {
+            promise.resolve(null)
         }
     }
 
@@ -79,12 +85,14 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
             "data:image/png;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         } catch (_: Exception) {
             null
+        } catch (_: OutOfMemoryError) {
+            null
         }
     }
 
     private fun drawableToBitmap(drawable: Drawable, sizeDp: Int): Bitmap {
         val density = reactContext.resources.displayMetrics.density
-        val sizePx = (sizeDp * density).toInt()
+        val sizePx = maxOf(1, (sizeDp * density).toInt())
 
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             return Bitmap.createScaledBitmap(drawable.bitmap, sizePx, sizePx, true)

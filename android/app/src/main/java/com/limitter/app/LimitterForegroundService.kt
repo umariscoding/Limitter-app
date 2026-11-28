@@ -42,46 +42,63 @@ class LimitterForegroundService : Service() {
             } catch (e: Exception) {
                 Log.e(TAG, "Poll error", e)
             }
-            handler.postDelayed(this, POLL_INTERVAL_MS)
+            if (isPolling) handler.postDelayed(this, POLL_INTERVAL_MS)
         }
     }
 
     override fun onCreate() {
         super.onCreate()
         instance = this
-        NotificationHelper.createChannel(this)
-        if (TimerStateManager.activeTimers.isEmpty()) {
-            TimerStateManager.loadFromPrefs(this)
+        try {
+            NotificationHelper.createChannel(this)
+            if (TimerStateManager.activeTimers.isEmpty()) {
+                TimerStateManager.loadFromPrefs(this)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "onCreate init failed", e)
         }
         Log.w(TAG, "Service CREATED, timers=${TimerStateManager.activeTimers.size}")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action ?: return START_STICKY
+        // Android kills the whole app if a service started with startForegroundService()
+        // does not call startForeground() within a few seconds. Answer that first, on every
+        // command (including STOP, a null-intent restart or an unknown action), before any
+        // parsing or work that could throw or return early.
+        ensureForeground()
 
-        when (action) {
-            ACTION_START_TIMERS -> {
-                val appsJson = intent.getStringExtra(EXTRA_APPS_JSON) ?: "[]"
-                TimerStateManager.addTimers(appsJson)
-                promoteForeground()
-                startPolling()
-                TimerStateManager.persistToPrefs(this)
+        try {
+            when (intent?.action) {
+                ACTION_START_TIMERS -> {
+                    val appsJson = intent.getStringExtra(EXTRA_APPS_JSON) ?: "[]"
+                    TimerStateManager.addTimers(appsJson)
+                    startPolling()
+                    TimerStateManager.persistToPrefs(this)
+                }
+                ACTION_START_WEBSITE_TIMERS -> {
+                    val websitesJson = intent.getStringExtra(EXTRA_WEBSITES_JSON) ?: "[]"
+                    TimerStateManager.addWebsiteTimers(websitesJson)
+                    startPolling()
+                    TimerStateManager.persistToPrefs(this)
+                }
+                ACTION_STOP -> {
+                    stopPolling()
+                    TimerStateManager.clearAll()
+                    TimerStateManager.persistToPrefs(this)
+                    leaveForegroundAndStop(startId)
+                }
+                else -> {
+                    // Sticky restart (null intent) or unknown action: keep running only if
+                    // there is something to track, otherwise shut down cleanly.
+                    if (TimerStateManager.activeTimers.isEmpty()) {
+                        leaveForegroundAndStop(startId)
+                    } else {
+                        startPolling()
+                    }
+                }
             }
-            ACTION_START_WEBSITE_TIMERS -> {
-                val websitesJson = intent.getStringExtra(EXTRA_WEBSITES_JSON) ?: "[]"
-                TimerStateManager.addWebsiteTimers(websitesJson)
-                promoteForeground()
-                startPolling()
-                TimerStateManager.persistToPrefs(this)
-            }
-            ACTION_STOP -> {
-                stopPolling()
-                TimerStateManager.clearAll()
-                TimerStateManager.persistToPrefs(this)
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                isForeground = false
-                stopSelf()
-            }
+        } catch (e: Exception) {
+            Log.e(TAG, "onStartCommand error for action=${intent?.action}", e)
         }
 
         return START_STICKY
@@ -90,25 +107,53 @@ class LimitterForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        TimerStateManager.persistToPrefs(this)
+        try {
+            TimerStateManager.persistToPrefs(this)
+        } catch (e: Exception) {
+            Log.e(TAG, "persist on destroy failed", e)
+        }
         stopPolling()
         instance = null
         Log.w(TAG, "Service DESTROYED")
         super.onDestroy()
     }
 
-    private fun promoteForeground() {
-        if (!isForeground) {
-            startForeground(NotificationHelper.NOTIFICATION_ID, NotificationHelper.build(this, lastDetectedForeground))
-            isForeground = true
-        } else {
-            NotificationHelper.update(this, lastDetectedForeground)
+    private fun ensureForeground() {
+        try {
+            if (!isForeground) {
+                startForeground(NotificationHelper.NOTIFICATION_ID, NotificationHelper.build(this, lastDetectedForeground))
+                isForeground = true
+            } else {
+                NotificationHelper.update(this, lastDetectedForeground)
+            }
+        } catch (e: Exception) {
+            // e.g. ForegroundServiceStartNotAllowedException when started from the background.
+            // Never let it take the app down; polling still works while the process is alive.
+            Log.e(TAG, "startForeground failed", e)
         }
+    }
+
+    // STOP is followed immediately by START_TIMERS on every policy refresh. stopSelf(startId)
+    // only stops the service if no newer start command has arrived, so a START that is
+    // already queued is not killed by the STOP that preceded it.
+    private fun leaveForegroundAndStop(startId: Int) {
+        stopPolling()
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (e: Exception) {
+            Log.e(TAG, "stopForeground failed", e)
+        }
+        isForeground = false
+        stopSelf(startId)
     }
 
     private fun demoteForeground() {
         if (isForeground) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            try {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } catch (e: Exception) {
+                Log.e(TAG, "stopForeground failed", e)
+            }
             isForeground = false
         }
     }
@@ -328,7 +373,7 @@ class LimitterForegroundService : Service() {
             .any { it.status == "active" || it.status == "blocked" }
 
         if (hasActiveOrBlocked) {
-            promoteForeground()
+            ensureForeground()
         } else {
             demoteForeground()
         }

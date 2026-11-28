@@ -14,9 +14,9 @@ export const getInstalledApps = async (): Promise<InstalledApp[]> => {
   try {
     if (AppListModule?.getInstalledApps) {
       const apps = await AppListModule.getInstalledApps();
-      const normalized = (apps || []).map((app: any) => ({
-        appName: app.appName || app.name || '',
-        packageName: app.packageName || app.package || '',
+      const normalized = (Array.isArray(apps) ? apps : []).map((app: any) => ({
+        appName: app?.appName || app?.name || '',
+        packageName: app?.packageName || app?.package || '',
       }));
 
       const validApps = normalized.filter(
@@ -50,7 +50,8 @@ export const getAppIcon = (packageName: string): Promise<string | null> => {
   if (iconCache.has(packageName)) return Promise.resolve(iconCache.get(packageName) ?? null);
   const pending = iconInflight.get(packageName);
   if (pending) return pending;
-  const p = AppListModule.getAppIcon(packageName)
+  const p = Promise.resolve()
+    .then(() => AppListModule.getAppIcon(packageName))
     .then((icon: string | null) => { iconCache.set(packageName, icon ?? null); return icon ?? null; })
     .catch(() => { iconCache.set(packageName, null); return null; })
     .finally(() => { iconInflight.delete(packageName); });

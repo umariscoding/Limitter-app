@@ -24,7 +24,11 @@
       android:name=".LimitterForegroundService"
       android:enabled="true"
       android:exported="false"
-      android:foregroundServiceType="specialUse"/>
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Tracks foreground app and website usage time to enforce user-configured daily limits"/>
+    </service>
     <service
       android:name=".WebsiteAccessibilityService"
       android:enabled="true"

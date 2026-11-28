@@ -13,7 +13,7 @@ interface Props {
 // A linear scale in the same language as the dial: thin ticks that fill as
 // time is spent. Replaces the plain progress bar wherever a limit is shown.
 const TickBar: React.FC<Props> = ({ fraction, state = "ok", ticks = 40 }) => {
-  const filled = Math.round(Math.min(Math.max(fraction, 0), 1) * ticks);
+  const filled = Math.round(Math.min(Math.max(Number.isFinite(fraction) ? fraction : 0, 0), 1) * ticks);
   const on = state === "ok" ? colors.accentBright : stateColor(state);
   const items = [];
   for (let i = 0; i < ticks; i++) {

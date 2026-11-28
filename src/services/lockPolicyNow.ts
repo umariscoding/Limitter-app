@@ -102,6 +102,7 @@ async function writeMarkers(markers: Record<string, ManualLockMarker>): Promise<
 
 function isStale(marker: ManualLockMarker, now: number): boolean {
   return (
+    !marker ||
     typeof marker.untilTs !== 'number' ||
     !Number.isFinite(marker.untilTs) ||
     now > marker.untilTs + MARKER_STALE_THRESHOLD_MS
@@ -183,7 +184,7 @@ export async function popManualLockMarker(policyId: string): Promise<ManualLockM
       '[lockPolicyNow] Discarding stale manual-lock marker for',
       policyId,
       '(planned untilTs was',
-      new Date(marker.untilTs).toISOString(),
+      Number.isFinite(marker.untilTs) ? new Date(marker.untilTs).toISOString() : String(marker.untilTs),
       ')',
     );
     return null;

@@ -45,7 +45,7 @@ export function showAlert(
 }
 
 function inferVariant(title: string, buttons?: AlertButton[]): AlertVariant {
-  const t = title.toLowerCase();
+  const t = String(title || '').toLowerCase();
   if (t.includes('error') || t.includes('failed')) return 'error';
   if (t.includes('success') || t.includes('activated') || t.includes('sent') || t.includes('updated')) return 'success';
   if (t.includes('warning') || t.includes('validation') || t.includes('limit reached') || t.includes('already')) return 'warning';
@@ -90,7 +90,13 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
       Animated.timing(opacityAnim, { toValue: 0, useNativeDriver: true, duration: 120 }),
     ]).start(() => {
       setConfig(null);
-      onPress?.();
+      // A throwing/rejecting button handler must not crash the animation callback.
+      try {
+        const r: any = onPress?.();
+        if (r && typeof r.catch === 'function') r.catch((err: any) => console.warn('[AppAlert] button handler rejected:', err));
+      } catch (err) {
+        console.warn('[AppAlert] button handler threw:', err);
+      }
     });
   };
 

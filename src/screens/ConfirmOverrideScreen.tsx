@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
 
   nudgeText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'center', paddingHorizontal: 12, marginTop: 12, marginBottom: 24 },
 
-  primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
+  primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   btnDisabled: { opacity: 0.4 },
   primaryBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
   secondaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center', marginTop: 12 },

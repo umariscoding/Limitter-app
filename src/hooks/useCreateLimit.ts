@@ -105,7 +105,17 @@ export function useCreateLimit(
       singleTimerValue, singleTimerUnit, clockHour, clockMinute, clockPeriod,
     });
     const rawMinutes = Math.round(totalSeconds / 60) || 1;
-    const planLimits = await getPlanLimits();
+    let planLimits: Awaited<ReturnType<typeof getPlanLimits>>;
+    try {
+      planLimits = await getPlanLimits();
+    } catch (err: any) {
+      showAlert('Error', err?.message || 'Could not load your plan. Please try again.');
+      return false;
+    }
+    if (!planLimits) {
+      showAlert('Error', 'Could not load your plan. Please try again.');
+      return false;
+    }
     const parsedMinutes = planLimits.customTimers ? rawMinutes : 60;
     // The native timer must run for the same enforced duration as the saved
     // policy — using the raw (unfilled, zero) input seconds here would start
@@ -145,7 +155,13 @@ export function useCreateLimit(
     }
 
     if (targetType === 'website') {
-      const perms = await checkPermissions();
+      let perms: Awaited<ReturnType<typeof checkPermissions>>;
+      try {
+        perms = await checkPermissions();
+      } catch {
+        showAlert('Error', 'Could not check permissions. Please try again.');
+        return false;
+      }
       if (!perms.accessibility) {
         pendingWebsiteStateRef.current = state;
         setNeedsAccessibilityDisclosure(true);
