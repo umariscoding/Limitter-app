@@ -264,11 +264,11 @@ const s = StyleSheet.create({
   radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   radioOuterSelected: { borderColor: colors.accent },
   radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
-  planName: { flex: 1, fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  planName: { flex: 1, fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   planMeta: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
 
   priceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 12 },
-  priceAmount: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
+  priceAmount: { fontFamily: font.monoMedium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
   pricePeriod: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 
   cycleToggle: { flexDirection: 'row', backgroundColor: colors.raised, borderRadius: radius.md, padding: 4, marginTop: 16, gap: 4 },
@@ -297,7 +297,7 @@ const s = StyleSheet.create({
   footerInfo: { flex: 1 },
   footerPlan: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   footerPriceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 2 },
-  footerPrice: { fontFamily: font.medium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
+  footerPrice: { fontFamily: font.monoMedium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
   footerPeriod: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
   footerBtn: { height: 48, minWidth: 140, paddingHorizontal: 20, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   footerBtnCurrent: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },

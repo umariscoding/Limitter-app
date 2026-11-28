@@ -34,6 +34,8 @@ import { useDeviceResolver } from '../hooks/useDeviceResolver';
 import { useCreateLimit } from '../hooks/useCreateLimit';
 import { useUsageReporter } from '../hooks/useUsageReporter';
 import { updateBlockedApps } from '../services/appBlockerService';
+import TimerDial from '../components/TimerDial';
+import { formatUsageTime } from '../utils/policyMapper';
 import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
 import { useLockStateSync } from '../hooks/useLockStateSync';
@@ -162,6 +164,31 @@ export default function DashboardScreen() {
   }, [limits]);
 
   const blockedCount = limits.filter(l => l.is_blocked).length;
+
+  // Today across all active limits, drawn on the dial. Mirrors PolicyCard: a manual
+  // lock shows the frozen snapshot, a quota block counts as fully spent.
+  const { dayUsed, dayTotal, dayFraction, dayState } = React.useMemo(() => {
+    let used = 0;
+    let total = 0;
+    let quotaBlocked = false;
+    let manualLocked = false;
+    for (const l of activeLimits) {
+      const max = Number(l.max_time_minutes) || 0;
+      total += max;
+      if (l.is_manual_locked) {
+        manualLocked = true;
+        used += Math.min((Number(l.manual_lock_snapshot_seconds) || 0) / 60, max);
+      } else if (l.is_blocked || (max > 0 && Number(l.time_used_minutes) >= max)) {
+        quotaBlocked = true;
+        used += max;
+      } else {
+        used += Math.min(Number(l.time_used_minutes) || 0, max);
+      }
+    }
+    const fraction = total > 0 ? used / total : 0;
+    const state: 'ok' | 'warn' | 'blocked' = quotaBlocked ? 'blocked' : manualLocked || fraction >= 0.75 ? 'warn' : 'ok';
+    return { dayUsed: used, dayTotal: total, dayFraction: fraction, dayState: state };
+  }, [activeLimits]);
 
   const focusHandlerRef = React.useRef(() => { });
   focusHandlerRef.current = () => {
@@ -302,20 +329,24 @@ export default function DashboardScreen() {
             <Text style={styles.pageTitle}>Today</Text>
           </View>
 
-          <View style={styles.statsCard}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{formatPlanName(user?.plan)}</Text>
-              <Text style={styles.statLabel}>Plan</Text>
+          {activeLimits.length > 0 ? (
+            <View style={styles.dialWrap}>
+              <TimerDial fraction={dayFraction} state={dayState} size={232}>
+                <Text style={styles.dialFigure}>{formatUsageTime(dayUsed)}</Text>
+                <Text style={styles.dialCaption}>{`of ${formatUsageTime(dayTotal)} today`}</Text>
+              </TimerDial>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{activeLimits.length}</Text>
-              <Text style={styles.statLabel}>{blockedCount > 0 ? `Limits, ${blockedCount} blocked` : 'Limits'}</Text>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaValue}>{formatPlanName(user?.plan)}</Text>
+              <Text style={styles.metaLabel}>Plan</Text>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{totalUsageText}</Text>
-              <Text style={styles.statLabel}>Used today</Text>
+            <View style={styles.metaDivider} />
+            <View style={styles.metaItem}>
+              <Text style={styles.metaValue}>{activeLimits.length}</Text>
+              <Text style={styles.metaLabel}>{blockedCount > 0 ? `Limits, ${blockedCount} blocked` : 'Limits'}</Text>
             </View>
           </View>
         </View>
@@ -420,15 +451,19 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20, minHeight: 44 },
   pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
 
-  statsCard: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, paddingVertical: 16 },
-  stat: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
-  statDivider: { width: 1, backgroundColor: colors.hairline },
-  statValue: { fontFamily: font.medium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
-  statLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
+  dialWrap: { alignItems: 'center', paddingVertical: 8, marginBottom: 8 },
+  dialFigure: { fontFamily: font.monoMedium, fontSize: 40, lineHeight: 46, color: colors.text, ...tabular },
+  dialCaption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 2 },
+
+  metaRow: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, paddingVertical: 14 },
+  metaItem: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+  metaDivider: { width: 1, backgroundColor: colors.hairline },
+  metaValue: { fontFamily: font.monoMedium, fontSize: 18, lineHeight: 24, color: colors.text, ...tabular },
+  metaLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
 
   body: { paddingHorizontal: 20, paddingTop: 24 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  sectionTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   sectionActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   addBtn: { height: 36, borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -438,7 +473,7 @@ const styles = StyleSheet.create({
   inlineLoaderText: { fontFamily: font.regular, fontSize: 14, color: colors.textMuted },
 
   emptyState: { alignItems: 'flex-start', padding: 20, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline },
-  emptyTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   emptyDesc: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4, marginBottom: 16 },
   emptyBtn: { height: 44, borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   emptyBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },

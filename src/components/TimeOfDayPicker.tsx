@@ -268,7 +268,7 @@ const s = StyleSheet.create({
   },
   stepBtnPressed: { backgroundColor: colors.raised },
   valueWrap: { minWidth: 28, alignItems: 'center' },
-  valueText: { fontSize: 20, fontFamily: font.medium, color: colors.text, lineHeight: 24, ...tabular },
+  valueText: { fontSize: 20, fontFamily: font.monoMedium, color: colors.text, lineHeight: 24, ...tabular },
   fieldLabel: {
     fontSize: 11,
     lineHeight: 14,

@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   brandText: {
     fontSize: 17,
     lineHeight: 24,
-    fontFamily: font.semibold,
+    fontFamily: font.medium,
     color: colors.text,
   },
   navList: {

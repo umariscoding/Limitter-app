@@ -214,7 +214,7 @@ const s = StyleSheet.create({
     marginBottom: 16,
   },
   header: { marginBottom: 16 },
-  title: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+  title: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
   subtitle: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textMuted, marginTop: 2 },
   previewBox: {
     flexDirection: 'row',
@@ -227,7 +227,7 @@ const s = StyleSheet.create({
     marginBottom: 16,
   },
   previewText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textSecondary },
-  previewStrong: { fontFamily: font.medium, color: colors.text, ...tabular },
+  previewStrong: { fontFamily: font.monoMedium, color: colors.text, ...tabular },
   errorText: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
   btnPrimary: {
     width: '100%',

@@ -52,7 +52,7 @@ const s = StyleSheet.create({
         borderColor: colors.hairline,
         padding: 20,
     },
-    title: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+    title: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
     body: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 8, marginBottom: 20 },
     btnPrimary: { width: '100%', height: 44, backgroundColor: colors.accent, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
     btnPrimaryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },

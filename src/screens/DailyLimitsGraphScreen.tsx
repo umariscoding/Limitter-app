@@ -13,6 +13,7 @@ import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import SideDrawer from '../components/SideDrawer';
 import HamburgerButton from '../components/HamburgerButton';
 import AppIcon from '../components/AppIcon';
+import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
 
 export default function DailyLimitsGraphScreen() {
@@ -116,9 +117,7 @@ export default function DailyLimitsGraphScreen() {
                         {fmtMins(row.used)}
                         <Text style={styles.rowValueOf}>{` of ${fmtMins(row.max)}`}</Text>
                       </Text>
-                      <View style={styles.track}>
-                        <View style={[styles.fill, { width: `${Math.max(row.pct, 1.5)}%`, backgroundColor: barColor }]} />
-                      </View>
+                      <View style={styles.bar}><TickBar fraction={(row.pct) / 100} state={(barColor) === colors.negative ? 'blocked' : (barColor) === colors.warning ? 'warn' : 'ok'} /></View>
                     </View>
                   </View>
                 );
@@ -143,13 +142,13 @@ const styles = StyleSheet.create({
   loadingText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 
   card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.lg, padding: 20 },
-  emptyTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   emptySub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4 },
 
   summary: { marginBottom: 24 },
   figureRow: { flexDirection: 'row', alignItems: 'baseline' },
-  summaryFigure: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
-  summaryOf: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.textMuted, ...tabular },
+  summaryFigure: { fontFamily: font.monoMedium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
+  summaryOf: { fontFamily: font.mono, fontSize: 15, lineHeight: 22, color: colors.textMuted, ...tabular },
   summaryLabel: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 2 },
 
   listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
@@ -158,12 +157,11 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowName: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
-  rowPct: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
+  rowPct: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
   state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stateDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.negative },
   stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.negative },
-  rowValue: { fontFamily: font.medium, fontSize: 14, lineHeight: 20, color: colors.text, marginTop: 2, ...tabular },
-  rowValueOf: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.raised, marginTop: 8, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  rowValue: { fontFamily: font.monoMedium, fontSize: 14, lineHeight: 20, color: colors.text, marginTop: 2, ...tabular },
+  rowValueOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  bar: { marginTop: 10 },
 });

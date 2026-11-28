@@ -4,40 +4,47 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  // One neutral ramp (graphite). Surfaces stay neutral; the accent is rare.
-  bg: "#FAFAFA", // page
-  card: "#FFFFFF",
-  raised: "#F4F4F5", // inputs, pressed rows, tracks
-  hairline: "rgba(23,23,23,0.08)",
-  hairlineStrong: "rgba(23,23,23,0.14)",
+  // One warm neutral ramp (paper and ink), tinted toward a kitchen timer / desk
+  // clock world. Surfaces stay neutral; the accent is rare.
+  bg: "#F7F4EE", // page
+  card: "#FDFBF7",
+  raised: "#EFE9DF", // inputs, pressed rows, tracks
+  hairline: "rgba(31,27,22,0.08)",
+  hairlineStrong: "rgba(31,27,22,0.16)",
 
-  text: "#171717",
-  textSecondary: "#525252",
-  textMuted: "#737373", // meta and captions only
+  text: "#1F1B16",
+  textSecondary: "#5E554A",
+  textMuted: "#766D61", // meta and captions only
   onAccent: "#FFFFFF",
 
-  // The only accent: brand green, dark enough for white text (5.5:1).
+  // The one accent: brand green. `accent` is the ink shade (5.5:1 under white
+  // text, readable as text on paper). `accentBright` is for large marks only
+  // (the dial), never for text.
   accent: "#047857",
-  accentSoft: "#ECFDF5", // selected row / quiet tint, used sparingly
-  accentLine: "#A7F3D0",
+  accentBright: "#10A874",
+  accentSoft: "#E8F2EA",
+  accentLine: "#BFDCC8",
 
-  // Semantics, toned down.
-  positive: "#16A34A",
-  negative: "#DC2626",
-  negativeSoft: "#FEF2F2",
-  negativeLine: "#FECACA",
+  // Semantics, toned down to sit on paper.
+  positive: "#15803D",
+  negative: "#C8372D",
+  negativeSoft: "#FBEEEA",
+  negativeLine: "#F0CDC3",
   warning: "#B45309",
-  warningSoft: "#FFFBEB",
-  warningLine: "#FDE68A",
+  warningSoft: "#FBF3E0",
+  warningLine: "#EBD9A8",
 
-  overlay: "rgba(23,23,23,0.45)",
+  overlay: "rgba(31,27,22,0.45)",
 } as const;
 
-// Inter, 400/500/600 only. Hierarchy comes from size and color, not weight.
+// Geist for the interface, Geist Mono for figures and meta (timers read like
+// instruments). 400/500/600 only; hierarchy comes from size and color.
 export const font = {
-  regular: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
+  regular: "Geist_400Regular",
+  medium: "Geist_500Medium",
+  semibold: "Geist_600SemiBold",
+  mono: "GeistMono_400Regular",
+  monoMedium: "GeistMono_500Medium",
 } as const;
 
 // 4px grid.

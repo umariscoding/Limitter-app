@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.hairline },
   rowIcon: { width: 20, alignItems: 'center' },
   rowLabel: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
-  rowValue: { flexShrink: 1, maxWidth: '55%', fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'right', ...tabular },
+  rowValue: { flexShrink: 1, maxWidth: '55%', fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'right', ...tabular },
 
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 32, backgroundColor: colors.negativeSoft, borderRadius: radius.md, borderWidth: 1, borderColor: colors.negativeLine },
   signOutText: { fontFamily: font.medium, fontSize: 15, color: colors.negative },
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   sheetOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.hairlineStrong, alignSelf: 'center', marginBottom: 16 },
-  sheetTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 16 },
+  sheetTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 16 },
   input: { height: 48, borderWidth: 1, borderColor: colors.hairlineStrong, borderRadius: radius.md, paddingHorizontal: 16, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.raised, marginBottom: 20 },
   sheetActions: { flexDirection: 'row', gap: 12 },
 
