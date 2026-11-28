@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
 import { Minus, Plus } from 'lucide-react-native';
 import { parseHHMM, formatHHMM, nextResetTimestamp } from '../utils/timeWindow';
+import { colors, font, radius, tabular } from '../theme';
 
 interface TimeOfDayPickerProps {
   // Canonical "HH:MM" 24h string, e.g. "13:30".
@@ -217,24 +218,26 @@ function SteppedField({ label, value, onIncrement, onDecrement }: SteppedFieldPr
   return (
     <View style={s.field}>
       <Pressable
+        hitSlop={4}
         style={({ pressed }) => [s.stepBtn, pressed && s.stepBtnPressed]}
         onPress={onDecrement}
         onPressIn={() => startHold(onDecrement)}
         onPressOut={stopHold}
       >
-        <Minus size={16} color="#0F172A" />
+        <Minus size={16} color={colors.textSecondary} strokeWidth={1.5} />
       </Pressable>
       <View style={s.valueWrap}>
         <Text style={s.valueText}>{value}</Text>
         <Text style={s.fieldLabel}>{label}</Text>
       </View>
       <Pressable
+        hitSlop={4}
         style={({ pressed }) => [s.stepBtn, pressed && s.stepBtnPressed]}
         onPress={onIncrement}
         onPressIn={() => startHold(onIncrement)}
         onPressOut={stopHold}
       >
-        <Plus size={16} color="#0F172A" />
+        <Plus size={16} color={colors.textSecondary} strokeWidth={1.5} />
       </Pressable>
     </View>
   );
@@ -242,57 +245,57 @@ function SteppedField({ label, value, onIncrement, onDecrement }: SteppedFieldPr
 
 const s = StyleSheet.create({
   wrap: { width: '100%' },
-  helper: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#64748B', marginBottom: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sep: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#94A3B8', marginHorizontal: 2 },
+  helper: { fontSize: 12, lineHeight: 16, fontFamily: font.regular, color: colors.textMuted, marginBottom: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  sep: { fontSize: 20, lineHeight: 24, fontFamily: font.medium, color: colors.textMuted },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
+    backgroundColor: colors.raised,
+    borderRadius: radius.md,
     padding: 4,
     gap: 4,
   },
   stepBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#FFFFFF',
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.hairline,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBtnPressed: { backgroundColor: '#E2E8F0' },
-  valueWrap: { minWidth: 36, alignItems: 'center' },
-  valueText: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A', lineHeight: 22 },
+  stepBtnPressed: { backgroundColor: colors.raised },
+  valueWrap: { minWidth: 28, alignItems: 'center' },
+  valueText: { fontSize: 20, fontFamily: font.medium, color: colors.text, lineHeight: 24, ...tabular },
   fieldLabel: {
-    fontSize: 9,
-    color: '#94A3B8',
-    fontFamily: "Inter_600SemiBold",
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.textMuted,
+    fontFamily: font.regular,
   },
   periodWrap: {
     flexDirection: 'column',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
+    backgroundColor: colors.raised,
+    borderRadius: radius.md,
     padding: 2,
-    marginLeft: 8,
+    marginLeft: 4,
     gap: 2,
   },
   periodBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: radius.sm + 2,
+    alignItems: 'center',
   },
-  periodBtnActive: { backgroundColor: '#0F172A' },
-  periodText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: '#475569' },
-  periodTextActive: { color: '#FFFFFF' },
+  periodBtnActive: { backgroundColor: colors.accent },
+  periodText: { fontSize: 12, lineHeight: 16, fontFamily: font.medium, color: colors.textSecondary },
+  periodTextActive: { color: colors.onAccent },
   preview: {
     marginTop: 12,
-    fontSize: 12, fontFamily: "Inter_400Regular",
-    color: '#64748B',
+    fontSize: 12, lineHeight: 16, fontFamily: font.regular,
+    color: colors.textMuted,
   },
-  previewStrong: { color: '#0F172A', fontFamily: "Inter_700Bold" },
+  previewStrong: { color: colors.text, fontFamily: font.medium },
 });

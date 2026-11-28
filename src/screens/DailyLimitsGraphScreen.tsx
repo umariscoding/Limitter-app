@@ -3,29 +3,27 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
   RefreshControl,
+  StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePolicyContext } from '../context/PolicyContext';
 import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import SideDrawer from '../components/SideDrawer';
 import HamburgerButton from '../components/HamburgerButton';
-
-const BAR_COLORS = ['#059669', '#0EA5E9', '#10B981', '#F59E0B', '#DC2626', '#14B8A6'];
+import AppIcon from '../components/AppIcon';
+import { colors, font, radius, tabular } from '../theme';
 
 export default function DailyLimitsGraphScreen() {
-  const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { policies, isLoading } = usePolicyContext();
   const { fetchPolicies } = usePolicyFetcher();
 
   const chartRows = useMemo(() => {
     const filtered = policies.filter(p => Number(p.max_time_minutes || 0) > 0);
-    return filtered.map((p, index) => {
+    return filtered.map(p => {
       const used = Number(p.time_used_minutes || 0);
       const max = Number(p.max_time_minutes || 0);
       const pct = Math.max(0, Math.min(100, Math.round((used / max) * 100)));
@@ -34,11 +32,12 @@ export default function DailyLimitsGraphScreen() {
       return {
         id: p.id,
         name,
+        packageName: (p as any).package_name || (p as any).packageName || p.app_name,
+        targetType: p.target_type,
         used,
         max,
         pct,
         blocked: p.is_blocked,
-        color: BAR_COLORS[index % BAR_COLORS.length],
       };
     });
   }, [policies]);
@@ -57,55 +56,74 @@ export default function DailyLimitsGraphScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color="#0F172A" />
-        <Text style={styles.title}>Daily Time Limits Graph</Text>
-        <View style={{ width: 32 }} />
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <Text style={styles.pageTitle}>Daily time limits</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
             onRefresh={() => fetchPolicies()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
           />
         }
       >
         {isLoading && chartRows.length === 0 ? (
           <View style={styles.centerWrap}>
-            <Text style={styles.loadingText}>Loading graph data...</Text>
+            <Text style={styles.loadingText}>Loading</Text>
           </View>
         ) : chartRows.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={styles.card}>
             <Text style={styles.emptyTitle}>No limit data available</Text>
             <Text style={styles.emptySub}>Create app limits first, then daily graph will appear here.</Text>
           </View>
         ) : (
           <>
-            <View style={styles.summaryCard}>
-              <Text style={styles.summaryTitle}>Today Summary</Text>
-              <Text style={styles.summaryText}>{fmtMins(totalUsed)} / {fmtMins(totalMax)} used</Text>
+            <View style={styles.summary}>
+              <View style={styles.figureRow}>
+                <Text style={styles.summaryFigure}>{fmtMins(totalUsed)}</Text>
+                <Text style={styles.summaryOf}>{` of ${fmtMins(totalMax)}`}</Text>
+              </View>
+              <Text style={styles.summaryLabel}>Used today</Text>
             </View>
 
-            {chartRows.map(row => (
-              <View key={row.id} style={styles.rowCard}>
-                <View style={styles.rowHeader}>
-                  <Text style={styles.rowName}>{row.name}</Text>
-                  <Text style={styles.rowValue}>{fmtMins(row.used)} / {fmtMins(row.max)}</Text>
-                </View>
-                <View style={styles.progressBg}>
-                  <View style={[styles.progressFill, { width: `${row.pct}%`, backgroundColor: row.color }]} />
-                </View>
-                <View style={styles.rowFooter}>
-                  <Text style={styles.rowPct}>{row.pct}% used</Text>
-                  <Text style={[styles.rowStatus, row.blocked ? styles.blocked : styles.active]}>
-                    {row.blocked ? 'BLOCKED' : 'ACTIVE'}
-                  </Text>
-                </View>
-              </View>
-            ))}
+            <View style={styles.listCard}>
+              {chartRows.map((row, i) => {
+                const barColor = row.blocked ? colors.negative : row.pct >= 75 ? colors.warning : colors.accent;
+                return (
+                  <View key={row.id} style={[styles.row, i < chartRows.length - 1 && styles.rowBorder]}>
+                    <AppIcon packageName={row.packageName} name={row.name} type={row.targetType as any} size={32} />
+                    <View style={styles.rowBody}>
+                      <View style={styles.rowTop}>
+                        <Text style={styles.rowName} numberOfLines={1}>{row.name}</Text>
+                        {row.blocked ? (
+                          <View style={styles.state}>
+                            <View style={styles.stateDot} />
+                            <Text style={styles.stateText}>Blocked</Text>
+                          </View>
+                        ) : (
+                          <Text style={styles.rowPct}>{`${row.pct}%`}</Text>
+                        )}
+                      </View>
+                      <Text style={styles.rowValue}>
+                        {fmtMins(row.used)}
+                        <Text style={styles.rowValueOf}>{` of ${fmtMins(row.max)}`}</Text>
+                      </Text>
+                      <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${Math.max(row.pct, 1.5)}%`, backgroundColor: barColor }]} />
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
           </>
         )}
         <View style={{ height: 20 }} />
@@ -116,57 +134,36 @@ export default function DailyLimitsGraphScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  backButton: { padding: 8 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
-  headerSpacer: { width: 40 },
-  content: { padding: 16 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 16, minHeight: 44 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+  content: { paddingHorizontal: 20, paddingTop: 4 },
+
   centerWrap: { marginTop: 60, alignItems: 'center' },
-  loadingText: { marginTop: 10, color: '#64748B' },
-  emptyCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 16,
-  },
-  emptyTitle: { fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 6 },
-  emptySub: { color: '#64748B' },
-  summaryCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-  },
-  summaryTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
-  summaryText: { marginTop: 6, color: '#475569' },
-  rowCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10,
-  },
-  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  rowName: { fontFamily: "Inter_700Bold", color: '#0F172A', flex: 1, paddingRight: 8 },
-  rowValue: { color: '#475569', fontFamily: "Inter_600SemiBold" },
-  progressBg: { height: 10, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999 },
-  rowFooter: { marginTop: 8, flexDirection: 'row', justifyContent: 'space-between' },
-  rowPct: { color: '#64748B', fontSize: 12, fontFamily: "Inter_400Regular" },
-  rowStatus: { fontFamily: "Inter_600SemiBold", fontSize: 12 },
-  active: { color: '#16A34A' },
-  blocked: { color: '#DC2626' },
+  loadingText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.lg, padding: 20 },
+  emptyTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptySub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4 },
+
+  summary: { marginBottom: 24 },
+  figureRow: { flexDirection: 'row', alignItems: 'baseline' },
+  summaryFigure: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
+  summaryOf: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.textMuted, ...tabular },
+  summaryLabel: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 2 },
+
+  listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  rowBody: { flex: 1 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  rowName: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
+  rowPct: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stateDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.negative },
+  stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.negative },
+  rowValue: { fontFamily: font.medium, fontSize: 14, lineHeight: 20, color: colors.text, marginTop: 2, ...tabular },
+  rowValueOf: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  track: { height: 4, borderRadius: 2, backgroundColor: colors.raised, marginTop: 8, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
 });

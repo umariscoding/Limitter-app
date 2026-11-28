@@ -8,6 +8,7 @@ import {
   Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, font, radius } from '../../src/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -37,12 +38,12 @@ export const Toast: React.FC<ToastProps> = ({
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 400,
+          duration: 250,
           useNativeDriver: true,
         }),
-        Animated.spring(translateY, {
+        Animated.timing(translateY, {
           toValue: 0,
-          friction: 6,
+          duration: 250,
           useNativeDriver: true,
         }),
       ]).start();
@@ -77,12 +78,12 @@ export const Toast: React.FC<ToastProps> = ({
 
   if (!shouldRender) return null;
 
-  const getBackgroundColor = () => {
+  // One quiet dark surface for every type; a small dot carries the state.
+  const getDotColor = () => {
     switch (type) {
-      case 'success': return '#10B981'; // Figma Teal
-      case 'error': return '#DC2626';
-      case 'info': return '#3B82F6';
-      default: return '#1E293B';
+      case 'success': return colors.accentLine;
+      case 'error': return colors.negativeLine;
+      default: return colors.hairlineStrong;
     }
   };
 
@@ -92,12 +93,12 @@ export const Toast: React.FC<ToastProps> = ({
         style={[
           styles.container, 
           { 
-            backgroundColor: getBackgroundColor(),
             opacity: fadeAnim,
             transform: [{ translateY }]
           }
         ]}
       >
+        <View style={[styles.dot, { backgroundColor: getDotColor() }]} />
         <Text style={styles.text}>{message}</Text>
       </Animated.View>
     </SafeAreaView>
@@ -114,24 +115,31 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   container: {
-    width: width * 0.9,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 16,
+    width: width - 40,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: radius.md,
+    backgroundColor: colors.text,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 12,
   },
   text: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: 'center',
+    flex: 1,
+    color: colors.onAccent,
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: font.medium,
   },
 });
 

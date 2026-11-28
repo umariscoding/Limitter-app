@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { CheckCircle2, AlertTriangle, XCircle, Info } from 'lucide-react-native';
+import { colors, font, radius } from '../../src/theme';
 
 export interface AlertProps {
   variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
@@ -8,21 +10,27 @@ export interface AlertProps {
   style?: ViewStyle;
 }
 
+// Only real states get a tint. default and info stay neutral.
 const VariantStyles = {
-  default: { bg: '#ffffff', border: '#e5e7eb', text: '#111827', icon: '📝' },
-  success: { bg: '#f0fdf4', border: '#bbf7d0', text: '#14532d', icon: '✅' },
-  warning: { bg: '#fffbeb', border: '#fde68a', text: '#78350f', icon: '⚠️' },
-  error: { bg: '#fef2f2', border: '#fecaca', text: '#7f1d1d', icon: '❌' },
-  info: { bg: '#eff6ff', border: '#bfdbfe', text: '#1e3a8a', icon: 'ℹ️' },
+  default: { bg: colors.card, border: colors.hairline, icon: null, iconColor: colors.textMuted },
+  success: { bg: colors.accentSoft, border: colors.accentLine, icon: CheckCircle2, iconColor: colors.accent },
+  warning: { bg: colors.warningSoft, border: colors.warningLine, icon: AlertTriangle, iconColor: colors.warning },
+  error: { bg: colors.negativeSoft, border: colors.negativeLine, icon: XCircle, iconColor: colors.negative },
+  info: { bg: colors.raised, border: colors.hairline, icon: Info, iconColor: colors.textMuted },
 };
 
 export const Alert: React.FC<AlertProps> = ({ variant = 'default', title, children, style }) => {
   const currentVariant = VariantStyles[variant] || VariantStyles.default;
+  const IconComp = currentVariant.icon;
 
   return (
     <View style={[styles.container, { backgroundColor: currentVariant.bg, borderColor: currentVariant.border }, style]}>
-      <Text style={styles.icon}>{currentVariant.icon}</Text>
-      <View style={styles.content}>{title ? <Text style={[styles.title, { color: currentVariant.text }]}>{title}</Text> : null}{typeof children === 'string' || Array.isArray(children) ? (<Text style={[styles.message, { color: currentVariant.text }]}>{children}</Text>) : children}</View>
+      {IconComp ? (
+        <View style={styles.iconCol}>
+          <IconComp size={18} color={currentVariant.iconColor} strokeWidth={1.5} />
+        </View>
+      ) : null}
+      <View style={styles.content}>{title ? <Text style={styles.title}>{title}</Text> : null}{typeof children === 'string' || Array.isArray(children) ? (<Text style={styles.message}>{children}</Text>) : children}</View>
     </View>
   );
 };
@@ -31,12 +39,12 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     padding: 16,
-    borderRadius: 8,
+    borderRadius: radius.md,
     borderWidth: 1,
     width: '100%',
   },
-  icon: {
-    fontSize: 18, fontFamily: "Inter_400Regular",
+  iconCol: {
+    width: 18,
     marginRight: 12,
     marginTop: 2,
   },
@@ -44,13 +52,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: font.medium,
+    color: colors.text,
     marginBottom: 4,
   },
   message: {
-    fontSize: 14, fontFamily: "Inter_400Regular",
+    fontSize: 14,
     lineHeight: 20,
-    opacity: 0.9,
+    fontFamily: font.regular,
+    color: colors.textSecondary,
   },
 });

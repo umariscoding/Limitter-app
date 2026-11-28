@@ -4,20 +4,19 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Platform,
   Keyboard,
   StatusBar,
+  Image,
 } from "react-native";
 import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { signIn } from "../auth/firebaseAuthService";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { friendlyAuthMessage } from "../auth/authErrors";
-import { BaseButton, TextInput, Toast } from "../../components";
-import { Image } from "react-native";
+import { TextInput, Toast } from "../../components";
+import { colors, font, radius } from "../theme";
 
 const logo = require("../assets/logo.png");
 
@@ -66,32 +65,34 @@ const LoginScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#059669" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <Toast visible={showToast} message="Logged in successfully" onHide={() => setShowToast(false)} type="success" />
-      <View style={styles.flex}>        <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <LinearGradient colors={["#059669", "#10B981"]} style={[styles.headerGradient, { paddingTop: insets.top + 48 }]}>
-            <View style={styles.iconCircle}>
-              <Image source={logo} style={styles.logoImg} resizeMode="contain" />
-            </View>
+      <View style={styles.flex}>
+        <KeyboardAwareScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 32 }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.brandRow}>
+            <Image source={logo} style={styles.logoImg} resizeMode="contain" />
             <Text style={styles.appName}>Limitter</Text>
-            <Text style={styles.tagline}>Take control of your screen time</Text>
-          </LinearGradient>
+          </View>
+          <Text style={styles.pageTitle}>Sign in</Text>
+          <Text style={styles.statement}>Set daily time limits on your apps and websites.</Text>
 
-          <View style={styles.formCard}>
-            <Text style={styles.formTitle}>Welcome back</Text>
-
+          <View style={styles.form}>
+            <Text style={styles.label}>Email address</Text>
             <TextInput
-              label="Email Address"
               placeholder="Enter your email"
+              placeholderTextColor={colors.textMuted}
+              style={styles.input}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <Text style={styles.label}>Password</Text>
             <TextInput
-              label="Password"
               placeholder="Enter your password"
+              placeholderTextColor={colors.textMuted}
+              style={[styles.input, error ? styles.inputError : null]}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -101,20 +102,19 @@ const LoginScreen: React.FC = () => {
             <TouchableOpacity
               style={styles.forgotContainer}
               onPress={() => navigation.navigate("ForgotPassword")}
-              activeOpacity={0.6}
+              activeOpacity={0.7}
             >
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={styles.forgotText}>Forgot password?</Text>
             </TouchableOpacity>
 
-            <BaseButton
-              variant="primary"
-              fullWidth
+            <TouchableOpacity
+              style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
               onPress={handleLogin}
               disabled={isLoading}
-              style={styles.loginButton}
+              activeOpacity={0.85}
             >
-              {isLoading ? "Signing in..." : "Sign In"}
-            </BaseButton>
+              <Text style={styles.primaryBtnText}>{isLoading ? "Signing in..." : "Sign in"}</Text>
+            </TouchableOpacity>
 
             <GoogleSignInButton
               label="Continue with Google"
@@ -125,41 +125,50 @@ const LoginScreen: React.FC = () => {
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate("Signup")} activeOpacity={0.6}>
-              <Text style={styles.signUpText}>Create one</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("Signup")} activeOpacity={0.7}>
+              <Text style={styles.footerLink}>Create one</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAwareScrollView>
       </View>
-
-      {/* Header gradient scrolls with content — this fixed strip keeps the
-          true status-bar row colored regardless of scroll position. */}
-      <View pointerEvents="none" style={[styles.statusBarFill, { height: insets.top }]} />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  statusBarFill: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#059669" },
+  container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 8 },
 
-  headerGradient: { alignItems: "center", paddingTop: 48, paddingBottom: 40 },
-  iconCircle: { width: 72, height: 72, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden" },
-  logoImg: { width: 52, height: 52 },
-  appName: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: -0.5 },
-  tagline: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 6, fontFamily: "Inter_500Medium" },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 32 },
+  logoImg: { width: 48, height: 48, borderRadius: radius.md },
+  appName: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+  pageTitle: { fontSize: 28, lineHeight: 34, fontFamily: font.medium, color: colors.text },
+  statement: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4 },
 
-  formCard: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -20, borderRadius: 24, padding: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
-  formTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#0F172A", marginBottom: 24 },
-  forgotContainer: { alignSelf: "flex-end", marginTop: -8, marginBottom: 24, padding: 4 },
-  forgotText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 13 },
-  loginButton: { marginBottom: 8 },
+  form: { marginTop: 32 },
+  label: { fontSize: 14, lineHeight: 20, fontFamily: font.medium, color: colors.textSecondary, marginBottom: 8 },
+  input: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.raised,
+    color: colors.text,
+    fontSize: 15,
+    fontFamily: font.regular,
+  },
+  inputError: { borderColor: colors.negative },
+  forgotContainer: { alignSelf: "flex-end", marginTop: -4, marginBottom: 20, paddingVertical: 4 },
+  forgotText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
+
+  primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
+  primaryBtnText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
+  btnDisabled: { opacity: 0.5 },
 
   footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: "auto", paddingVertical: 24 },
-  footerText: { color: "#64748B", fontSize: 14, fontFamily: "Inter_400Regular" },
-  signUpText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  footerText: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
+  footerLink: { color: colors.text, fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
 });
 
 export default LoginScreen;

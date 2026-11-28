@@ -7,7 +7,6 @@ import {
   Modal,
   TextInput,
   FlatList,
-  Platform,
 } from 'react-native';
 import { getInstalledApps, getCachedApps, InstalledApp } from '../services/appListService';
 import { filterInstalledApps } from '../helpers/helper';
@@ -15,6 +14,8 @@ import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from './AppAlert';
 import TimeOfDayPicker from './TimeOfDayPicker';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
+import AppIcon from './AppIcon';
+import { colors, font, radius, tabular } from '../theme';
 interface PlanLimitsData {
   planCode: string;
   maxPolicies: number;
@@ -108,7 +109,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
       const normalized = createWebsiteUrl.trim().toLowerCase()
         .replace(/^(https?:\/\/)?(www\.)?/, '').replace(/\/.*$/, '');
       if (existingTargetKeys.has(`website:${normalized}`)) {
-        showAlert('Already Added', 'A limit for this website already exists.');
+        showAlert('Already added', 'A limit for this website already exists.');
         return;
       }
     }
@@ -139,15 +140,17 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               </Text>
             )}
           </View>
-          <Text style={s.subTitle}>Target Type</Text>
+          <Text style={s.subTitle}>Target type</Text>
           <View style={s.selectorRow}>
             <TouchableOpacity
+              activeOpacity={0.85}
               style={[s.selectorBtn, targetType === 'app' && s.selectorBtnActive]}
               onPress={() => setTargetType('app')}
             >
               <Text style={[s.selectorBtnText, targetType === 'app' && s.selectorBtnTextActive]}>App</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.85}
               style={[s.selectorBtn, targetType === 'website' && s.selectorBtnActive]}
               onPress={() => setTargetType('website')}
             >
@@ -166,7 +169,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
                 }}
                 placeholder="Search app (e.g. instagram)"
                 style={s.input}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
               <Text style={s.availableText}>
                 Showing {filteredApps.length} of {installedAppsList.length} installed apps
@@ -178,17 +181,19 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
                 nestedScrollEnabled
                 renderItem={({ item: app }) => (
                   <TouchableOpacity
-                    style={s.suggestionItem}
+                    style={[s.suggestionItem, selectedInstalledApp?.packageName === app.packageName && s.suggestionItemActive]}
+                    activeOpacity={0.7}
                     onPress={() => {
                       setCreateAppName(app.packageName);
                       setAppSearch(app.appName);
                       setSelectedInstalledApp(app);
                     }}
                   >
-                    <Text style={s.suggestionText}>{app.appName}</Text>
+                    <AppIcon packageName={app.packageName} name={app.appName} type="app" size={32} />
+                    <Text style={s.suggestionText} numberOfLines={1}>{app.appName}</Text>
                   </TouchableOpacity>
                 )}
-                ListHeaderComponent={loadingApps ? <Text style={s.loadingAppsText}>Loading apps...</Text> : null}
+                ListHeaderComponent={loadingApps ? <Text style={s.loadingAppsText}>Loading apps…</Text> : null}
                 ListEmptyComponent={!loadingApps ? <Text style={s.emptyAppsText}>No apps found</Text> : null}
               />
             </>
@@ -213,12 +218,12 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
                 style={s.input}
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
             </>
           )}
 
-          <Text style={s.subTitle}>Timer Type</Text>
+          <Text style={s.subTitle}>Timer type</Text>
           {planLimits && !planLimits.customTimers && (
             <View style={s.planRestrictionBanner}>
               <Text style={s.planRestrictionText}>
@@ -235,7 +240,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
                   onPress={() => setTimerType(t)}
                 >
                   <Text style={[s.selectorBtnText, timerType === t && s.selectorBtnTextActive]}>
-                    {t === 'combined' ? 'Duration' : 'Schedule Time'}
+                    {t === 'combined' ? 'Duration' : 'Schedule time'}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -247,7 +252,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               {[{ label: 'Hours', val: hours, set: setHours }, { label: 'Minutes', val: minutes, set: setMinutes }].map(f => (
                 <View key={f.label} style={s.timeBox}>
                   <Text style={s.timeLabel}>{f.label}</Text>
-                  <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} placeholder="0" placeholderTextColor="#CBD5E1" />
+                  <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} placeholder="0" placeholderTextColor={colors.textMuted} />
                 </View>
               ))}
             </View>
@@ -271,7 +276,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
             </>
           )}
           <Text style={s.endTimeHelp}>You'll be blocked after this limit</Text>
-          <Text style={s.subTitle}>Reset Time</Text>
+          <Text style={s.subTitle}>Reset time</Text>
           <Text style={s.endTimeHelp}>Your limit resets daily at this time. Currently set to {formatHHMMtoAMPM(endTime)}.</Text>
           <TimeOfDayPicker
             value={endTime}
@@ -279,7 +284,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
             format="12h"
             showNextPreview={false}
           />
-          <View style={{ height: 10 }} />
+          <View style={{ height: 16 }} />
 
           {/* <View style={s.targetBox}>
             <Text style={s.targetText}>
@@ -290,10 +295,10 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
           </View> */}
 
           <View style={s.actions}>
-            <TouchableOpacity style={[s.actionBtn, s.cancelBtn]} onPress={onClose}>
+            <TouchableOpacity style={[s.actionBtn, s.cancelBtn]} onPress={onClose} activeOpacity={0.85}>
               <Text style={s.cancelText}>Cancel</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[s.actionBtn, s.createBtn]} onPress={handleSubmit}>
+            <TouchableOpacity style={[s.actionBtn, s.createBtn]} onPress={handleSubmit} activeOpacity={0.85}>
               <Text style={s.createText}>Create</Text>
             </TouchableOpacity>
           </View>
@@ -304,42 +309,43 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', paddingHorizontal: 20 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A' },
-  limitCounter: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#10B981', backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
-  planRestrictionBanner: { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 8, padding: 10, marginBottom: 10 },
-  planRestrictionText: { fontSize: 12, color: '#92400E', fontFamily: "Inter_600SemiBold" },
-  subTitle: { color: '#334155', fontFamily: "Inter_700Bold", marginBottom: 8, marginTop: 4 },
-  endTimeHelp: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#64748B', marginBottom: 8 },
-  selectorRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  selectorBtn: { flex: 1, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingVertical: 9, alignItems: 'center', backgroundColor: '#F8FAFC' },
-  selectorBtnActive: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
-  selectorBtnText: { color: '#475569', fontFamily: "Inter_600SemiBold", fontSize: 12 },
-  selectorBtnTextActive: { color: '#10B981' },
-  input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 12 : 10, fontSize: 14, fontFamily: "Inter_400Regular", color: '#0F172A', marginBottom: 10, backgroundColor: '#F8FAFC' },
-  availableText: { color: '#64748B', fontSize: 11, fontFamily: "Inter_400Regular", marginBottom: 6 },
-  suggestionList: { maxHeight: 180, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, backgroundColor: '#FFFFFF' },
-  suggestionItem: { paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  suggestionText: { color: '#0F172A', fontSize: 14, fontFamily: "Inter_500Medium" },
-  loadingAppsText: { color: '#64748B', fontSize: 13, textAlign: 'center', padding: 12, fontFamily: "Inter_600SemiBold" },
-  emptyAppsText: { color: '#94A3B8', fontSize: 12, fontFamily: "Inter_400Regular", textAlign: 'center', paddingVertical: 12 },
-  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  categoryChip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#F8FAFC' },
-  categoryChipActive: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
-  categoryChipText: { color: '#475569', fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  categoryChipTextActive: { color: '#10B981' },
-  timeRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', paddingHorizontal: 20 },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 20 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  title: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+  limitCounter: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textMuted, ...tabular },
+  planRestrictionBanner: { backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warningLine, borderRadius: radius.md, padding: 12, marginBottom: 12 },
+  planRestrictionText: { fontSize: 13, lineHeight: 18, color: colors.warning, fontFamily: font.regular },
+  subTitle: { fontSize: 14, lineHeight: 20, color: colors.text, fontFamily: font.medium, marginBottom: 8, marginTop: 4 },
+  endTimeHelp: { fontSize: 12, lineHeight: 16, fontFamily: font.regular, color: colors.textMuted, marginBottom: 8 },
+  selectorRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  selectorBtn: { flex: 1, height: 40, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.raised },
+  selectorBtnActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  selectorBtnText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
+  selectorBtnTextActive: { color: colors.accent },
+  input: { height: 44, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 12, fontSize: 15, fontFamily: font.regular, color: colors.text, marginBottom: 8, backgroundColor: colors.raised },
+  availableText: { color: colors.textMuted, fontSize: 12, lineHeight: 16, fontFamily: font.regular, marginBottom: 8 },
+  suggestionList: { maxHeight: 180, marginBottom: 12, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, backgroundColor: colors.card },
+  suggestionItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  suggestionItemActive: { backgroundColor: colors.accentSoft },
+  suggestionText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 22, fontFamily: font.regular },
+  loadingAppsText: { color: colors.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center', padding: 12, fontFamily: font.regular },
+  emptyAppsText: { color: colors.textMuted, fontSize: 13, lineHeight: 18, fontFamily: font.regular, textAlign: 'center', paddingVertical: 12 },
+  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  categoryChip: { borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.raised },
+  categoryChipActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  categoryChipText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, fontFamily: font.medium },
+  categoryChipTextActive: { color: colors.accent },
+  timeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   timeBox: { flex: 1 },
-  timeLabel: { color: '#64748B', fontSize: 11, marginBottom: 4, fontFamily: "Inter_600SemiBold" },
-  timeInput: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#F8FAFC', color: '#0F172A' },
-  targetBox: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 10, backgroundColor: '#F1F5F9' },
-  targetText: { color: '#0F172A', fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 4 },
-  actionBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, marginLeft: 8 },
-  cancelBtn: { backgroundColor: '#E2E8F0' },
-  createBtn: { backgroundColor: '#10B981' },
-  cancelText: { color: '#334155', fontFamily: "Inter_700Bold" },
-  createText: { color: '#FFFFFF', fontFamily: "Inter_700Bold" },
+  timeLabel: { color: colors.textMuted, fontSize: 12, lineHeight: 16, marginBottom: 4, fontFamily: font.regular },
+  timeInput: { height: 44, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: colors.raised, color: colors.text, fontSize: 15, fontFamily: font.regular, ...tabular },
+  targetBox: { borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 10, backgroundColor: colors.raised },
+  targetText: { color: colors.text, fontSize: 13, fontFamily: font.medium },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  actionBtn: { flex: 1, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  cancelBtn: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
+  createBtn: { backgroundColor: colors.accent },
+  cancelText: { color: colors.text, fontFamily: font.medium, fontSize: 15 },
+  createText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
 });
