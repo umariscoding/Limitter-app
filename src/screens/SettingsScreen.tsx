@@ -26,6 +26,7 @@ import SideDrawer from '../components/SideDrawer';
 import HamburgerButton from '../components/HamburgerButton';
 import { showAlert } from '../components/AppAlert';
 import { formatPlanName } from '../utils/planRules';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { colors, font, radius, tabular } from '../theme';
 import {
   CreditCard,
@@ -50,6 +51,7 @@ interface ProfileData {
 }
 
 export default function SettingsScreen() {
+  const keyboardHeight = useKeyboardHeight();
   const navigation = useNavigation<any>();
   const { clearUser, updateUser } = useUser();
   const { setPolicies } = usePolicyContext();
@@ -63,8 +65,25 @@ export default function SettingsScreen() {
 
   const fetchProfile = async () => {
     try {
-      const data = await axiosService.get<ProfileData>(API.AccountProfile);
-      setProfile(data);
+      const data: any = await axiosService.get<ProfileData>(API.AccountProfile);
+      if (data && typeof data === 'object') {
+        // Fill any section the API omitted so render never dereferences undefined.
+        setProfile({
+          ...data,
+          user: data.user || { uid: '', email: '', displayName: null },
+          account: data.account || { accountId: '', name: '', planCode: 'free', status: '' },
+          devices: {
+            ...(data.devices || {}),
+            count: data.devices?.count ?? 0,
+            max: data.devices?.max ?? null,
+            list: Array.isArray(data.devices?.list) ? data.devices.list : [],
+          },
+          overrides: data.overrides || { freeRemaining: 0, grantedRemaining: 0, totalAvailable: 0, totalUsedThisMonth: 0, freeOverridesPerMonth: 0 },
+          planLimits: data.planLimits || { maxPolicies: 0, currentPolicies: 0, customTimers: false },
+        });
+      } else {
+        setProfile(null);
+      }
     } catch { }
     finally { setLoading(false); setRefreshing(false); }
   };
@@ -129,10 +148,14 @@ export default function SettingsScreen() {
           } catch (err: any) {
             console.warn(`[SettingsScreen] usage flush on logout failed: ${err?.message || err}`);
           }
-          await stopAllTimers();
+          try { await stopAllTimers(); } catch { }
           updateBlockedApps([]);
           setPolicies([]);
-          await signOut();
+          try {
+            await signOut();
+          } catch (err: any) {
+            console.warn(`[SettingsScreen] signOut failed: ${err?.message || err}`);
+          }
           clearUser();
         }
       },
@@ -151,7 +174,7 @@ export default function SettingsScreen() {
       </View>
 
       <Modal visible={showEditName} transparent animationType="slide" onRequestClose={() => setShowEditName(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetOverlay}>
+        <View style={[styles.sheetOverlay, { paddingBottom: keyboardHeight }]}>
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Edit name</Text>
@@ -173,7 +196,7 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       <ScrollView

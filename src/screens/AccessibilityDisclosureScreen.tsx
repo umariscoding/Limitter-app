@@ -74,12 +74,21 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
   const handleAccept = async () => {
     if (!previouslyAccepted && !agreed) return;
 
-    if (!previouslyAccepted) {
-      await saveAcceptance();
-    }
+    try {
+      if (!previouslyAccepted) {
+        try {
+          await saveAcceptance();
+        } catch (err) {
+          console.warn('[AccessibilityDisclosure] failed to persist acceptance:', err);
+        }
+      }
 
-    const granted = await openAndWaitForAccessibility();
-    onComplete(granted);
+      const granted = await openAndWaitForAccessibility();
+      onComplete(granted);
+    } catch (err) {
+      console.warn('[AccessibilityDisclosure] enabling accessibility failed:', err);
+      onComplete(false);
+    }
   };
 
   if (previouslyAccepted) {

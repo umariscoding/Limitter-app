@@ -36,8 +36,8 @@ object TimerStateManager {
             val today = todayDate()
 
             for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val pkg = obj.getString("package")
+                val obj = arr.optJSONObject(i) ?: continue
+                val pkg = obj.optString("package", "")
                 val appName = obj.optString("appName", pkg)
                 val duration = obj.optString("duration", "0").toIntOrNull() ?: 0
                 val initialUsed = obj.optString("usedSeconds", "0").toIntOrNull() ?: 0
@@ -93,8 +93,8 @@ object TimerStateManager {
             val today = todayDate()
 
             for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val domain = obj.getString("domain").trim().lowercase()
+                val obj = arr.optJSONObject(i) ?: continue
+                val domain = obj.optString("domain", "").trim().lowercase()
                 val duration = obj.optString("duration", "0").toIntOrNull() ?: 0
                 val initialUsed = obj.optString("usedSeconds", "0").toIntOrNull() ?: 0
                 val clockH = obj.optInt("clockHour", -1)
@@ -223,47 +223,57 @@ object TimerStateManager {
     }
 
     fun loadFromPrefs(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val json = prefs.getString("timers", null) ?: return
+        val json = try {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("timers", null)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read persisted timers", e)
+            null
+        } ?: return
         val today = todayDate()
 
         try {
             val arr = JSONArray(json)
             for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val pkg = obj.getString("pkg")
-                val startDate = obj.optString("startDate", "")
+                // One corrupt entry must not discard (or crash on) the rest.
+                try {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val pkg = obj.optString("pkg", "")
+                    if (pkg.isEmpty()) continue
+                    val startDate = obj.optString("startDate", "")
 
-                if (startDate != today) continue
+                    if (startDate != today) continue
 
-                // A session cannot survive process death — coerce "active" back to "waiting"
-                // so the next foreground poll re-anchors lastActiveTimestamp cleanly.
-                val persistedStatus = obj.getString("status")
-                val status = if (persistedStatus == "active") "waiting" else persistedStatus
+                    // A session cannot survive process death — coerce "active" back to "waiting"
+                    // so the next foreground poll re-anchors lastActiveTimestamp cleanly.
+                    val persistedStatus = obj.optString("status", "waiting")
+                    val status = if (persistedStatus == "active") "waiting" else persistedStatus
 
-                val clockH = obj.optInt("clockHour", -1)
-                val clockM = obj.optInt("clockMinute", -1)
-                val savedDuration = obj.getInt("duration")
-                val effectiveDuration = if (clockH in 0..23 && clockM in 0..59) {
-                    recalculateClockDuration(clockH, clockM)
-                } else {
-                    savedDuration
-                }
-                val entry = TimerEntry(
-                    packageName = pkg,
-                    appName = obj.getString("appName"),
-                    durationSeconds = effectiveDuration,
-                    usedSeconds = obj.getInt("used"),
-                    status = status,
-                    lastActiveTimestamp = 0,
-                    startDate = startDate,
-                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
-                    clockHour = clockH,
-                    clockMinute = clockM
-                )
-                activeTimers[pkg] = entry
-                if (entry.status == "blocked") {
-                    blockedPackages.add(pkg)
+                    val clockH = obj.optInt("clockHour", -1)
+                    val clockM = obj.optInt("clockMinute", -1)
+                    val savedDuration = obj.optInt("duration", 0)
+                    val effectiveDuration = if (clockH in 0..23 && clockM in 0..59) {
+                        recalculateClockDuration(clockH, clockM)
+                    } else {
+                        savedDuration
+                    }
+                    val entry = TimerEntry(
+                        packageName = pkg,
+                        appName = obj.optString("appName", pkg),
+                        durationSeconds = effectiveDuration,
+                        usedSeconds = obj.optInt("used", 0),
+                        status = status,
+                        lastActiveTimestamp = 0,
+                        startDate = startDate,
+                        createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                        clockHour = clockH,
+                        clockMinute = clockM
+                    )
+                    activeTimers[pkg] = entry
+                    if (entry.status == "blocked") {
+                        blockedPackages.add(pkg)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Skipping corrupt persisted timer at index $i", e)
                 }
             }
             Log.w(TAG, "Loaded ${activeTimers.size} persisted timers")

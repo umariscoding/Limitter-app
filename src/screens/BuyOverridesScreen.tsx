@@ -69,7 +69,7 @@ export default function BuyOverridesScreen() {
         setIsProcessing(true);
         try {
             const result = await buyOverrides(count);
-            const credits = result.appliedCredits ?? count;
+            const credits = result?.appliedCredits ?? count;
             showAlert(
                 'Overrides added',
                 `${credits} override credit${credits === 1 ? '' : 's'} purchased.`,

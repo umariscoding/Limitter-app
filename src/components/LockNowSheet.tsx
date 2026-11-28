@@ -99,10 +99,15 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
     setError(null);
     const ts = nextResetTimestamp(policy.daily_reset_time_local || '00:00');
     confirmedTsRef.current = ts;
-    const result = await lockPolicyNow(policy, ts);
+    let result: Awaited<ReturnType<typeof lockPolicyNow>>;
+    try {
+      result = await lockPolicyNow(policy, ts);
+    } catch (err: any) {
+      result = { ok: false, reason: 'request_failed', message: err?.message || 'Failed to lock the limit. Please try again.' };
+    }
     setPending(false);
     if (result.ok) {
-      await refreshManualLocks();
+      try { await refreshManualLocks(); } catch {}
       setAwaitingSync(true);
     } else {
       confirmedTsRef.current = null;
@@ -157,8 +162,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
               <View style={s.previewBox}>
                 <Clock size={16} color={colors.textMuted} strokeWidth={1.5} />
                 <Text style={s.previewText}>
-                  Will be locked until <Text style={s.previewStrong}>{endTimeDisplay}</Text>
-                  {' '}(<Text style={s.previewStrong}>{formatAbsolute(nextResetTs)}</Text>)
+                  Locked until <Text style={s.previewStrong}>{formatAbsolute(nextResetTs)}</Text>
                 </Text>
               </View>
 
@@ -227,12 +231,12 @@ const s = StyleSheet.create({
     marginBottom: 16,
   },
   previewText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textSecondary },
-  previewStrong: { fontFamily: font.monoMedium, color: colors.text, ...tabular },
+  previewStrong: { fontFamily: font.medium, color: colors.text },
   errorText: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
   btnPrimary: {
     width: '100%',
     height: 44,
-    backgroundColor: colors.text,
+    backgroundColor: colors.accent,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',

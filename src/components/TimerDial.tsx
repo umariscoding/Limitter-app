@@ -23,7 +23,7 @@ export function stateColor(state: DialState): string {
 // clockwise from the top as time is spent; every fifth tick is longer. The
 // colour of the filled ticks says where you are (green, amber, red).
 const TimerDial: React.FC<Props> = ({ fraction, state = "ok", size = 220, children }) => {
-  const filled = Math.round(Math.min(Math.max(fraction, 0), 1) * TICKS);
+  const filled = Math.round(Math.min(Math.max(Number.isFinite(fraction) ? fraction : 0, 0), 1) * TICKS);
   const c = size / 2;
   const outer = c - 4;
   const on = stateColor(state);

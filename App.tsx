@@ -1,9 +1,10 @@
 import React from "react";
 import { colors, font, radius } from "./src/theme";
+import ErrorBoundary from "./src/components/ErrorBoundary";
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from "@expo-google-fonts/geist";
 import { GeistMono_400Regular, GeistMono_500Medium } from "@expo-google-fonts/geist-mono";
 import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NavigationContainer,
   DefaultTheme,
@@ -336,10 +337,19 @@ function AppInner(): React.JSX.Element {
   );
 }
 
+// Edge-to-edge draws content under the status bar. One page-colored strip on top keeps
+// scrolled content from showing through the clock and icons on every screen.
+function StatusBarBackdrop() {
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.bg, zIndex: 100 }} />;
+}
+
 function App(): React.JSX.Element | null {
-  const [fontsLoaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_400Regular, GeistMono_500Medium });
-  if (!fontsLoaded) return null;
+  const [fontsLoaded, fontError] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_400Regular, GeistMono_500Medium });
+  // If a font fails to load, fall back to system fonts instead of a permanent blank screen.
+  if (!fontsLoaded && !fontError) return null;
   return (
+    <ErrorBoundary>
     <SafeAreaProvider>
       <AppAlertProvider>
         <UserContextProvider>
@@ -350,7 +360,9 @@ function App(): React.JSX.Element | null {
           </UsageContextProvider>
         </UserContextProvider>
       </AppAlertProvider>
+      <StatusBarBackdrop />
     </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

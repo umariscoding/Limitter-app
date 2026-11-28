@@ -38,7 +38,7 @@ export default function OverrideLogsScreen() {
         getOverrideHistoryAPI(50),
       ]);
       setBalance(balanceData);
-      setLogs(historyData.overrides || []);
+      setLogs(Array.isArray(historyData?.overrides) ? historyData.overrides : []);
     } catch {
       setLogs([]);
     } finally {
@@ -53,7 +53,7 @@ export default function OverrideLogsScreen() {
 
   const formatDate = (timestamp: any): string => {
     if (!timestamp) return '';
-    const seconds = timestamp._seconds || timestamp.seconds;
+    const seconds = timestamp?._seconds || timestamp?.seconds;
     if (seconds) return new Date(seconds * 1000).toLocaleString();
     return String(timestamp);
   };
@@ -65,6 +65,7 @@ export default function OverrideLogsScreen() {
 
   const humanizeName = (key: string): string => {
     const generic = new Set(['com', 'org', 'net', 'io', 'android', 'app', 'apps', 'mobile', 'lite']);
+    key = String(key || '');
     const parts = key.split('.').filter(p => !generic.has(p.toLowerCase()));
     const name = parts[parts.length - 1] || key.split('.')[1] || key;
     return name.charAt(0).toUpperCase() + name.slice(1);
@@ -83,6 +84,7 @@ export default function OverrideLogsScreen() {
   const groupedLogs: GroupedOverride[] = React.useMemo(() => {
     const map = new Map<string, GroupedOverride>();
     for (const log of logs) {
+      if (!log) continue;
       const key = log.targetKey;
       const existing = map.get(key);
       if (existing) {

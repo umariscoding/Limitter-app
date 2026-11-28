@@ -78,7 +78,9 @@ export async function signUp(
       device: { installationId, ...deviceInfo },
     });
   } catch (setupError) {
-    await credential.user.delete();
+    try {
+      await credential.user.delete();
+    } catch { /* surface the original setup error */ }
     throw setupError;
   }
 
@@ -178,7 +180,9 @@ const SESSION_STORAGE_KEYS = [
 ];
 
 export async function clearSessionData() {
-  await AsyncStorage.multiRemove(SESSION_STORAGE_KEYS);
+  try {
+    await AsyncStorage.multiRemove(SESSION_STORAGE_KEYS);
+  } catch { /* best effort — sign-out must still proceed */ }
 }
 
 export async function signOut() {

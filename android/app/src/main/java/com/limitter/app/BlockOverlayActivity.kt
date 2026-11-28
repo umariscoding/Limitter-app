@@ -10,6 +10,7 @@ import android.graphics.drawable.PaintDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -87,7 +88,7 @@ class BlockOverlayActivity : Activity() {
         window.statusBarColor = Color.parseColor("#022c22")
         window.navigationBarColor = Color.parseColor("#022c22")
 
-        val appName = intent.getStringExtra("app_name") ?: "This app"
+        val appName = intent?.getStringExtra("app_name") ?: "This app"
 
         val root = FrameLayout(this).apply {
             val bg = PaintDrawable()
@@ -313,14 +314,18 @@ class BlockOverlayActivity : Activity() {
             addCategory(android.content.Intent.CATEGORY_HOME)
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
         }
-        startActivity(homeIntent)
+        try {
+            startActivity(homeIntent)
+        } catch (e: Exception) {
+            Log.e("BlockOverlay", "Failed to launch home", e)
+        }
         finish()
     }
 
     private fun useOverride() {
-        val rawPkg = intent.getStringExtra("package_name") ?: ""
+        val rawPkg = intent?.getStringExtra("package_name") ?: ""
         val pkg = rawPkg.removePrefix("website:")
-        val name = intent.getStringExtra("app_name") ?: ""
+        val name = intent?.getStringExtra("app_name") ?: ""
         val deepLink = Uri.parse(
             "limitter://override?package=${Uri.encode(pkg)}&appName=${Uri.encode(name)}"
         )
@@ -330,7 +335,11 @@ class BlockOverlayActivity : Activity() {
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                 android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        startActivity(overrideIntent)
+        try {
+            startActivity(overrideIntent)
+        } catch (e: Exception) {
+            Log.e("BlockOverlay", "Failed to launch override deep link", e)
+        }
         finish()
     }
 

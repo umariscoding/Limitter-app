@@ -18,6 +18,7 @@ import { showAlert } from './AppAlert';
 import TimeOfDayPicker from './TimeOfDayPicker';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import AppIcon from './AppIcon';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { colors, font, radius, tabular } from '../theme';
 interface PlanLimitsData {
   planCode: string;
@@ -149,14 +150,15 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
   };
 
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
 
   const lockedTimer = !!planLimits && !planLimits.customTimers;
-  const planName = planLimits ? planLimits.planCode.charAt(0).toUpperCase() + planLimits.planCode.slice(1).toLowerCase() : '';
+  const planName = planLimits ? String(planLimits.planCode || '').charAt(0).toUpperCase() + String(planLimits.planCode || '').slice(1).toLowerCase() : '';
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={s.overlay}>
-        <View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[s.overlay, { paddingBottom: keyboardHeight }]}>
+        <View style={[s.sheet, { paddingBottom: keyboardHeight ? 12 : Math.max(insets.bottom, 16) }]}>
           <View style={s.handle} />
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <View style={s.titleRow}>

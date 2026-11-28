@@ -54,8 +54,24 @@ export default function ControlPlansScreen() {
   const fetchRef = useRef(async () => {});
   fetchRef.current = async () => {
     try {
-      const data = await axiosService.get<ProfileData>(API.AccountProfile);
-      setProfile(data);
+      const data: any = await axiosService.get<ProfileData>(API.AccountProfile);
+      if (data && typeof data === 'object') {
+        // Fill any section the API omitted so render never dereferences undefined.
+        setProfile({
+          ...data,
+          account: data.account || { planCode: 'free' },
+          devices: {
+            ...(data.devices || {}),
+            count: data.devices?.count ?? 0,
+            max: data.devices?.max ?? null,
+            list: Array.isArray(data.devices?.list) ? data.devices.list : [],
+          },
+          planLimits: data.planLimits || { maxPolicies: 0, currentPolicies: 0, customTimers: false },
+          overrides: data.overrides || { totalAvailable: 0, freeOverridesPerMonth: 0 },
+        });
+      } else {
+        setProfile(null);
+      }
     } catch {}
     finally { setLoading(false); setRefreshing(false); }
   };
@@ -67,11 +83,11 @@ export default function ControlPlansScreen() {
   const planCode = profile?.account.planCode || 'free';
   const deviceCount = profile?.devices.count || 0;
   const deviceMax = profile?.devices.max ?? -1;
-  const devicePct = deviceMax !== -1 ? Math.min(100, (deviceCount / deviceMax) * 100) : 0;
+  const devicePct = deviceMax !== -1 && deviceMax > 0 ? Math.min(100, (deviceCount / deviceMax) * 100) : 0;
   const currentDeviceId = user?.device?.deviceId;
 
   const getDeviceIcon = (platform: string) => {
-    const p = platform.toLowerCase();
+    const p = String(platform || '').toLowerCase();
     const props = { size: 18, color: colors.textSecondary, strokeWidth: 1.5 };
     if (p.includes('android') || p.includes('ios') || p === 'chrome') return <Smartphone {...props} />;
     if (p.includes('tablet') || p.includes('ipad')) return <Tablet {...props} />;

@@ -68,9 +68,9 @@ function WeeklyUsageGraphImpl({
   const bars = useMemo(() => {
     const source = Array.isArray(data) ? data : [];
     return source.map((item, idx) => ({
-      key: item.dateKey || `day-${idx}`,
-      label: item.label || '',
-      minutes: Math.max(0, Number(item.totalMinutes ?? 0)),
+      key: item?.dateKey || `day-${idx}`,
+      label: item?.label || '',
+      minutes: Math.max(0, Number(item?.totalMinutes ?? 0)) || 0,
       isToday: idx === todayIndex,
     }));
   }, [data, todayIndex]);

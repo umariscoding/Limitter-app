@@ -42,6 +42,7 @@ const planIdForUserPlan = (plan: string): string => {
 // Presentation only: splits a price label such as "$4.99 / mo" into the figure
 // and its period so the figure can be set large. The text itself is unchanged.
 const splitPrice = (label: string): { amount: string; period: string } => {
+  label = String(label ?? '');
   const i = label.indexOf(' / ');
   if (i < 0) return { amount: label, period: '' };
   return { amount: label.slice(0, i), period: label.slice(i + 1) };

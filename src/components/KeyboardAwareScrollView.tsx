@@ -17,19 +17,22 @@ const KeyboardAwareScrollView: React.FC<ScrollViewProps> = ({ contentContainerSt
     const top = keyboardTop.current;
     const input: any = (RNTextInput as any).State?.currentlyFocusedInput?.();
     if (top == null || !input?.measureInWindow) return;
-    input.measureInWindow((_x: number, y: number, _w: number, h: number) => {
-      // Lift the field to roughly the upper third of the space above the keyboard,
-      // so the button under it stays visible too.
-      const target = top * 0.3;
-      const delta = y - target;
-      if (delta > 0 || y + h + MARGIN > top) ref.current?.scrollTo({ y: Math.max(0, scrollY.current + delta), animated: true });
-    });
+    try {
+      input.measureInWindow((_x: number, y: number, _w: number, h: number) => {
+        // Lift the field to roughly the upper third of the space above the keyboard,
+        // so the button under it stays visible too.
+        const target = top * 0.3;
+        const delta = y - target;
+        if (!Number.isFinite(delta)) return;
+        if (delta > 0 || y + h + MARGIN > top) ref.current?.scrollTo({ y: Math.max(0, scrollY.current + delta), animated: true });
+      });
+    } catch { /* input unmounted or not measurable */ }
   }, []);
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => {
-      keyboardTop.current = e.endCoordinates.screenY;
-      setKbHeight(e.endCoordinates.height);
+      keyboardTop.current = e?.endCoordinates?.screenY ?? null;
+      setKbHeight(e?.endCoordinates?.height ?? 0);
       setTimeout(revealFocused, 60);
     });
     const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => {
