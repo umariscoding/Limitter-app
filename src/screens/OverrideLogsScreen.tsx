@@ -213,22 +213,22 @@ const s = StyleSheet.create({
   scrollContent: { paddingHorizontal: 20, paddingTop: 4 },
 
   balanceCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, borderWidth: 1, borderColor: colors.hairline, marginBottom: 12 },
-  balanceTotal: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
+  balanceTotal: { fontFamily: font.monoMedium, fontSize: 28, lineHeight: 34, color: colors.text, ...tabular },
   balanceTitle: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 2 },
   balanceDivider: { height: 1, backgroundColor: colors.hairline, marginVertical: 16 },
   balanceGrid: { flexDirection: 'row', justifyContent: 'space-between' },
   balanceStat: { alignItems: 'center', flex: 1 },
-  balanceStatValue: { fontFamily: font.medium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
+  balanceStatValue: { fontFamily: font.monoMedium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
   balanceStatLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
 
   buyBtn: { height: 44, borderRadius: radius.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center', marginBottom: 32 },
   buyBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.text },
 
-  sectionTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 12 },
+  sectionTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 12 },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
   emptyCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 20 },
-  emptyTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   emptyDesc: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4 },
 
   listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
@@ -237,7 +237,7 @@ const s = StyleSheet.create({
   rowBody: { flex: 1 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logTarget: { flexShrink: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
-  count: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
+  count: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
   logMeta: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stateDot: { width: 6, height: 6, borderRadius: 3 },

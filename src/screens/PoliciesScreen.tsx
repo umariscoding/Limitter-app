@@ -24,6 +24,7 @@ import SideDrawer from '../components/SideDrawer';
 import HamburgerButton from '../components/HamburgerButton';
 import { Pencil, Trash2, X, AlertTriangle, Lock } from 'lucide-react-native';
 import AppIcon from '../components/AppIcon';
+import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
 import {
   isValidHHMM,
@@ -274,7 +275,6 @@ export default function PoliciesScreen() {
     const remaining = Math.max(0, item.max_time_minutes - item.time_used_minutes);
     const isBlocked = item.status === 'blocked';
     const isTracking = item.status !== 'active' && !isBlocked;
-    const barColor = isBlocked ? colors.negative : isTracking ? colors.textMuted : colors.accent;
 
     return (
       <View style={s.card}>
@@ -301,9 +301,7 @@ export default function PoliciesScreen() {
           <Text style={s.figureOf}>{` of ${formatLimitTime(item.max_time_minutes)}`}</Text>
         </View>
 
-        <View style={s.track}>
-          <View style={[s.fill, { width: `${Math.max(pct, 1.5)}%`, backgroundColor: barColor }]} />
-        </View>
+        <View style={s.bar}><TickBar fraction={(pct) / 100} state={isBlocked ? 'blocked' : pct >= 75 ? 'warn' : 'ok'} /></View>
 
         <View style={s.actions}>
           <TouchableOpacity style={[s.btn, s.btnSecondary]} onPress={() => openEditModal(item)} activeOpacity={0.85}>
@@ -498,10 +496,9 @@ const s = StyleSheet.create({
   stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
 
   figureRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16 },
-  figure: { fontFamily: font.medium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
-  figureOf: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.raised, marginTop: 10, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  bar: { marginTop: 12 },
 
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
   btn: { flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
@@ -519,14 +516,14 @@ const s = StyleSheet.create({
   loadingText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   emptyWrap: { paddingHorizontal: 20, paddingTop: 8 },
   emptyCard: { alignItems: 'flex-start', padding: 20, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline },
-  emptyTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   emptySub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4, marginBottom: 16 },
 
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
   modalSheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   modalHandle: { width: 36, height: 4, backgroundColor: colors.hairlineStrong, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  modalTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  modalTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   modalClose: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   modalInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairline, padding: 12, marginBottom: 20 },
   fieldLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginBottom: 8 },

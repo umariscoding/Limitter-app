@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
 
   brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 32 },
   logoImg: { width: 48, height: 48, borderRadius: radius.md },
-  appName: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+  appName: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
   pageTitle: { fontSize: 28, lineHeight: 34, fontFamily: font.medium, color: colors.text },
   statement: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4 },
 

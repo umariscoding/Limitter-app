@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { formatUsageTime, type UIPolicy } from '../utils/policyMapper';
 import AppIcon from './AppIcon';
+import TickBar from './TickBar';
 import { colors, font, radius, tabular } from '../theme';
 
 interface PolicyCardProps {
@@ -44,7 +45,6 @@ function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
 
   const remainingMinutes = Math.max(0, limit.max_time_minutes - displayUsedMinutes);
 
-  const barColor = isManualLocked ? colors.warning : isBlocked ? colors.negative : isWarning ? colors.warning : colors.accent;
   const targetName = limit.target_label || limit.app_name || limit.category || 'App';
   const typeLabel = limit.target_type === 'website' ? 'Website' : limit.target_type === 'category' ? 'Category' : 'App';
   // One state label, shown only when something is wrong or held.
@@ -75,8 +75,8 @@ function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
         <Text style={s.figureOf}>{` of ${formatUsageTime(limit.max_time_minutes)}`}</Text>
       </View>
 
-      <View style={s.track}>
-        <View style={[s.fill, { width: `${Math.max(pct, 1.5)}%`, backgroundColor: barColor }]} />
+      <View style={s.bar}>
+        <TickBar fraction={pct / 100} state={isManualLocked ? 'warn' : isBlocked ? 'blocked' : isWarning ? 'warn' : 'ok'} />
       </View>
 
       {isBlocked ? (
@@ -115,11 +115,10 @@ const s = StyleSheet.create({
   stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
 
   figureRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16 },
-  figure: { fontFamily: font.medium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
-  figureOf: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
 
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.raised, marginTop: 10, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  bar: { marginTop: 12 },
 
   btn: { height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   btnPrimary: { backgroundColor: colors.text },

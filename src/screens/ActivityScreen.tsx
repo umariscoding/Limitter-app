@@ -17,6 +17,7 @@ import HamburgerButton from '../components/HamburgerButton';
 import AppIcon from '../components/AppIcon';
 import { useNativeTimerSync } from '../hooks/useNativeTimerSync';
 import { formatLimitTime } from '../utils/policyMapper';
+import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
 
 export default function ActivityScreen() {
@@ -96,9 +97,7 @@ export default function ActivityScreen() {
                   <Text style={styles.figure}>{formatLimitTime(used)}</Text>
                   <Text style={styles.figureOf}>{` of ${formatLimitTime(max)}`}</Text>
                 </View>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${Math.max(pct, 1.5)}%`, backgroundColor: isBlocked ? colors.negative : colors.accent }]} />
-                </View>
+                <View style={styles.bar}><TickBar fraction={(pct) / 100} state={isBlocked ? 'blocked' : 'ok'} /></View>
               </View>
             );
           })
@@ -118,7 +117,7 @@ const styles = StyleSheet.create({
   loadingText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 
   emptyState: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, borderWidth: 1, borderColor: colors.hairline },
-  emptyText: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyText: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   emptySubText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4 },
 
   card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 16, marginBottom: 12 },
@@ -131,8 +130,7 @@ const styles = StyleSheet.create({
   stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.negative },
 
   figureRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16 },
-  figure: { fontFamily: font.medium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
-  figureOf: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.raised, marginTop: 10, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  bar: { marginTop: 12 },
 });

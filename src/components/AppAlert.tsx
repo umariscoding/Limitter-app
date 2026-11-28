@@ -188,7 +188,7 @@ const s = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     lineHeight: 24,
-    fontFamily: font.semibold,
+    fontFamily: font.medium,
     color: colors.text,
   },
   message: {
