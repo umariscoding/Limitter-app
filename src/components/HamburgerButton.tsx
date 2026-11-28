@@ -1,27 +1,30 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { Menu } from 'lucide-react-native';
+import { colors } from '../theme';
 
 interface HamburgerButtonProps {
   onPress: () => void;
   color?: string;
 }
 
-export default function HamburgerButton({ onPress, color = '#FFFFFF' }: HamburgerButtonProps) {
+export default function HamburgerButton({ onPress, color = colors.text }: HamburgerButtonProps) {
   return (
     <TouchableOpacity
       onPress={onPress}
       style={styles.btn}
-      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       activeOpacity={0.7}
     >
-      <Menu size={24} color={color} />
+      <Menu size={20} color={color} strokeWidth={1.5} />
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   btn: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

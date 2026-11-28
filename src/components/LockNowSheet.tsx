@@ -7,11 +7,12 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
-import { Lock, Clock } from 'lucide-react-native';
+import { Clock } from 'lucide-react-native';
 import type { UIPolicy } from '../utils/policyMapper';
 import { lockPolicyNow } from '../services/lockPolicyNow';
 import { usePolicyContext } from '../context/PolicyContext';
 import { nextResetTimestamp, formatHHMMtoAMPM } from '../utils/timeWindow';
+import { colors, font, radius, tabular } from '../theme';
 
 interface Props {
   visible: boolean;
@@ -126,11 +127,8 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
           <View style={s.handle} />
 
           <View style={s.header}>
-            <View style={s.iconWrap}>
-              <Lock size={22} color="#DC2626" />
-            </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.title}>Lock Now</Text>
+              <Text style={s.title}>Lock now</Text>
               <Text style={s.subtitle} numberOfLines={1}>
                 {targetName}
               </Text>
@@ -139,7 +137,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
 
           {awaitingSync ? (
             <View style={s.syncBlock}>
-              <ActivityIndicator size="small" color="#475569" />
+              <ActivityIndicator size="small" color={colors.textMuted} />
               <Text style={s.syncTitle}>
                 {syncDelayed ? 'Lock saved on server' : 'Locking…'}
               </Text>
@@ -157,7 +155,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
           ) : (
             <>
               <View style={s.previewBox}>
-                <Clock size={14} color="#64748B" />
+                <Clock size={16} color={colors.textMuted} strokeWidth={1.5} />
                 <Text style={s.previewText}>
                   Will be locked until <Text style={s.previewStrong}>{endTimeDisplay}</Text>
                   {' '}(<Text style={s.previewStrong}>{formatAbsolute(nextResetTs)}</Text>)
@@ -173,9 +171,9 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
                 activeOpacity={0.85}
               >
                 {pending ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={colors.onAccent} />
                 ) : (
-                  <Text style={s.btnPrimaryText}>Lock Now</Text>
+                  <Text style={s.btnPrimaryText}>Lock now</Text>
                 )}
               </TouchableOpacity>
 
@@ -196,70 +194,64 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderTopWidth: 1,
+    borderColor: colors.hairline,
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: 28,
+    paddingBottom: 24,
   },
   handle: {
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.hairlineStrong,
     alignSelf: 'center',
     marginBottom: 16,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#FEF2F2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A' },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#64748B', marginTop: 2 },
+  header: { marginBottom: 16 },
+  title: { fontSize: 17, lineHeight: 24, fontFamily: font.semibold, color: colors.text },
+  subtitle: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textMuted, marginTop: 2 },
   previewBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#F0FDF4',
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    gap: 12,
+    backgroundColor: colors.raised,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
     paddingVertical: 12,
     marginBottom: 16,
   },
-  previewText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: '#475569' },
-  previewStrong: { fontFamily: "Inter_700Bold", color: '#0F172A' },
-  errorText: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#DC2626', marginBottom: 10, textAlign: 'center' },
+  previewText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textSecondary },
+  previewStrong: { fontFamily: font.medium, color: colors.text, ...tabular },
+  errorText: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
   btnPrimary: {
     width: '100%',
-    backgroundColor: '#DC2626',
-    paddingVertical: 14,
-    borderRadius: 14,
+    height: 44,
+    backgroundColor: colors.text,
+    borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
   },
-  btnPrimaryDisabled: { backgroundColor: '#FCA5A5' },
-  btnPrimaryText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 15 },
-  btnGhost: { width: '100%', paddingVertical: 12, alignItems: 'center' },
-  btnGhostText: { color: '#94A3B8', fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  btnPrimaryDisabled: { opacity: 0.6 },
+  btnPrimaryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
+  btnGhost: { width: '100%', height: 44, alignItems: 'center', justifyContent: 'center' },
+  btnGhostText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 15 },
   syncBlock: {
     alignItems: 'center',
     paddingVertical: 16,
     gap: 12,
   },
-  syncTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  syncTitle: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text },
   syncBody: {
-    fontSize: 13, fontFamily: "Inter_400Regular",
-    color: '#64748B',
+    fontSize: 13, lineHeight: 18, fontFamily: font.regular,
+    color: colors.textMuted,
     textAlign: 'center',
     paddingHorizontal: 12,
-    lineHeight: 18,
   },
 });

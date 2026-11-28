@@ -48,15 +48,6 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
                 map.putString("packageName", packageName)
                 map.putString("appName", appName)
 
-                // Encode icon as base64 PNG
-                try {
-                    val drawable = info.loadIcon(pm)
-                    val base64Icon = drawableToBase64(drawable)
-                    if (base64Icon != null) {
-                        map.putString("icon", base64Icon)
-                    }
-                } catch (_: Exception) {}
-
                 result.pushMap(map)
             }
 
@@ -66,9 +57,22 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    // Icons are fetched one app at a time (and cached in JS) instead of being
+    // encoded for every installed app on each list call, which made the bridge
+    // payload several MB and stalled startup.
+    @ReactMethod
+    fun getAppIcon(packageName: String, promise: Promise) {
+        try {
+            val drawable = reactContext.packageManager.getApplicationIcon(packageName)
+            promise.resolve(drawableToBase64(drawable))
+        } catch (e: Exception) {
+            promise.resolve(null)
+        }
+    }
+
     private fun drawableToBase64(drawable: Drawable): String? {
         return try {
-            val bitmap = drawableToBitmap(drawable, 48)
+            val bitmap = drawableToBitmap(drawable, 40)
             val stream = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 80, stream)
             val bytes = stream.toByteArray()

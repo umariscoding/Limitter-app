@@ -1,9 +1,11 @@
 import React from "react";
+import { colors, font, radius } from "./src/theme";
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   NavigationContainer,
+  DefaultTheme,
   createNavigationContainerRef,
 } from "@react-navigation/native";
 import MainNavigator from "./src/navigation/MainNavigator";
@@ -278,7 +280,7 @@ function AppInner(): React.JSX.Element {
   if (bootstrapError) {
     return (
       <View style={errorStyles.container}>
-        <Text style={errorStyles.title}>Connection Error</Text>
+        <Text style={errorStyles.title}>Can't connect</Text>
         <Text style={errorStyles.message}>{bootstrapError}</Text>
         <TouchableOpacity
           style={[errorStyles.retryBtn, retrying && { opacity: 0.6 }]}
@@ -290,7 +292,7 @@ function AppInner(): React.JSX.Element {
           }}
         >
           {retrying ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.onAccent} />
           ) : (
             <Text style={errorStyles.retryText}>Retry</Text>
           )}
@@ -302,7 +304,7 @@ function AppInner(): React.JSX.Element {
   if (accountId && (termsChecking || termsAccountId !== accountId)) {
     return (
       <View style={gateStyles.loading}>
-        <ActivityIndicator size="large" color="#10B981" />
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -318,6 +320,7 @@ function AppInner(): React.JSX.Element {
 
   return (
     <NavigationContainer
+      theme={navTheme}
       ref={navigationRef}
       onReady={() => {
         if (pendingOverrideRef.current) {
@@ -350,16 +353,18 @@ function App(): React.JSX.Element | null {
   );
 }
 
+const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.hairline } };
+
 const errorStyles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#FFFFFF' },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 12 },
-  message: { fontSize: 15, fontFamily: "Inter_400Regular", color: '#64748B', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
-  retryBtn: { backgroundColor: '#059669', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
-  retryText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 16 },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: colors.bg },
+  title: { fontSize: 20, lineHeight: 26, fontFamily: font.semibold, color: colors.text, marginBottom: 8 },
+  message: { fontSize: 15, fontFamily: font.regular, color: colors.textSecondary, textAlign: 'center', marginBottom: 24, lineHeight: 22 },
+  retryBtn: { backgroundColor: colors.accent, paddingHorizontal: 24, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  retryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
 });
 
 const gateStyles = StyleSheet.create({
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg },
 });
 
 export default App;

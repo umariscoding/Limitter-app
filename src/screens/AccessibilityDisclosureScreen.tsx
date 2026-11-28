@@ -10,11 +10,11 @@ import {
   type AppStateStatus,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Globe, Check } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LimitterModule } from '../config/nativeModules';
 import { checkPermissions } from '../services/permissionsService';
+import { colors, font, radius } from '../theme';
 
 const CONSENT_KEY = '@limitter/accessibility_disclosure_accepted';
 
@@ -85,30 +85,21 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
   if (previouslyAccepted) {
     return (
       <SafeAreaView style={s.container} edges={['left', 'right', 'bottom']}>
-        <StatusBar barStyle="light-content" backgroundColor="#059669" />
-        <LinearGradient colors={['#10B981', '#059669', '#0F172A']} style={[s.headerGradient, { paddingTop: insets.top + 12 }]}>
-          <View style={s.headerInner}>
-            <View style={s.iconWrap}>
-              <Globe size={28} color="#FFFFFF" />
-            </View>
-            <Text style={s.headerTitle}>Accessibility Service Disabled</Text>
-            <Text style={s.headerSubtitle}>
-              Website limits require the Accessibility Service to be enabled
-            </Text>
-          </View>
-        </LinearGradient>
+        <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+        <View style={[s.header, { paddingTop: insets.top + 24 }]}>
+          <Text style={s.pageTitle}>Accessibility service disabled</Text>
+          <Text style={s.headerSubtitle}>
+            Website limits require the Accessibility Service to be enabled
+          </Text>
+        </View>
 
         <View style={s.reEnableBody}>
-          <View style={s.section}>
-            <Text style={s.sectionBody}>
-              You previously agreed to the Accessibility Service disclosure, but the service is currently disabled. Website time limits cannot work without it.
-            </Text>
-          </View>
-          <View style={s.section}>
-            <Text style={s.sectionBody}>
-              Tap the button below to open settings and re-enable the Accessibility Service for Limitter.
-            </Text>
-          </View>
+          <Text style={[s.sectionBody, s.paragraph]}>
+            You previously agreed to the Accessibility Service disclosure, but the service is currently disabled. Website time limits cannot work without it.
+          </Text>
+          <Text style={s.sectionBody}>
+            Tap the button below to open settings and re-enable the Accessibility Service for Limitter.
+          </Text>
         </View>
 
         <View style={s.footer}>
@@ -117,15 +108,15 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
             activeOpacity={0.85}
             style={s.acceptBtn}
           >
-            <Text style={s.acceptBtnText}>Open Settings & Enable</Text>
+            <Text style={s.acceptBtnText}>Open settings & enable</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={onDecline}
-            activeOpacity={0.85}
+            activeOpacity={0.7}
             style={s.declineBtn}
           >
-            <Text style={s.declineBtnText}>Not Now</Text>
+            <Text style={s.declineBtnText}>Not now</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -134,21 +125,16 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
 
   return (
     <SafeAreaView style={s.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#059669" />
-      <LinearGradient colors={['#10B981', '#059669', '#0F172A']} style={[s.headerGradient, { paddingTop: insets.top + 12 }]}>
-        <View style={s.headerInner}>
-          <View style={s.iconWrap}>
-            <Globe size={28} color="#FFFFFF" />
-          </View>
-          <Text style={s.headerTitle}>Website Monitoring Disclosure</Text>
-          <Text style={s.headerSubtitle}>
-            Required before enabling website time limits
-          </Text>
-        </View>
-      </LinearGradient>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+      <View style={[s.header, { paddingTop: insets.top + 24 }]}>
+        <Text style={s.pageTitle}>Website monitoring disclosure</Text>
+        <Text style={s.headerSubtitle}>
+          Required before enabling website time limits
+        </Text>
+      </View>
 
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator>
-        <View style={s.section}>
+        <View style={[s.section, s.sectionFirst]}>
           <Text style={s.sectionTitle}>What data does Limitter access?</Text>
           <Text style={s.sectionBody}>
             Limitter uses Android's Accessibility Service to read the URL (web address) displayed in your browser's address bar. This is the only data accessed through this permission.
@@ -180,11 +166,11 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
       <View style={s.footer}>
         <TouchableOpacity
           style={s.checkboxRow}
-          activeOpacity={0.8}
+          activeOpacity={0.7}
           onPress={() => setAgreed((prev) => !prev)}
         >
           <View style={[s.checkbox, agreed && s.checkboxChecked]}>
-            {agreed && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
+            {agreed && <Check size={16} color={colors.onAccent} strokeWidth={1.5} />}
           </View>
           <Text style={s.checkboxLabel}>
             I understand and agree to enable the Accessibility Service for website monitoring
@@ -197,15 +183,15 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
           disabled={!agreed}
           style={[s.acceptBtn, !agreed && s.acceptBtnDisabled]}
         >
-          <Text style={s.acceptBtnText}>Agree & Enable</Text>
+          <Text style={s.acceptBtnText}>Agree & enable</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={onDecline}
-          activeOpacity={0.85}
+          activeOpacity={0.7}
           style={s.declineBtn}
         >
-          <Text style={s.declineBtnText}>No Thanks</Text>
+          <Text style={s.declineBtnText}>No thanks</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -213,72 +199,66 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
 };
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
-  headerGradient: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
-  headerInner: { alignItems: 'center' },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: '#FFFFFF', marginBottom: 6 },
-  headerSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { paddingHorizontal: 20, paddingBottom: 16 },
+  pageTitle: { fontSize: 28, lineHeight: 34, fontFamily: font.medium, color: colors.text },
+  headerSubtitle: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4 },
+
   scroll: { flex: 1 },
-  scrollContent: { padding: 20, paddingBottom: 16 },
-  reEnableBody: { flex: 1, padding: 20, justifyContent: 'center' },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 16 },
+  reEnableBody: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
+  paragraph: { marginBottom: 16 },
   section: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E8ECF4',
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
   },
-  sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A', marginBottom: 6 },
-  sectionBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#475569', lineHeight: 19 },
+  sectionFirst: { borderTopWidth: 0, paddingTop: 8 },
+  sectionTitle: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, marginBottom: 4 },
+  sectionBody: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary },
+
   footer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bg,
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: colors.hairline,
   },
-  checkboxRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  checkboxRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginBottom: 8 },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
+    width: 20,
+    height: 20,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  checkboxChecked: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  checkboxLabel: { flex: 1, fontSize: 13, color: '#334155', fontFamily: "Inter_600SemiBold" },
+  checkboxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkboxLabel: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.text, fontFamily: font.regular },
   acceptBtn: {
-    backgroundColor: '#10B981',
-    paddingVertical: 14,
-    borderRadius: 12,
+    height: 48,
+    backgroundColor: colors.accent,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
-  acceptBtnDisabled: { backgroundColor: '#A7F3D0' },
-  acceptBtnText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 15 },
+  acceptBtnDisabled: { opacity: 0.5 },
+  acceptBtnText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
   declineBtn: {
-    paddingVertical: 12,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  declineBtnText: { color: '#64748B', fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  declineBtnText: { color: colors.text, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
 });
 
 export default AccessibilityDisclosureScreen;

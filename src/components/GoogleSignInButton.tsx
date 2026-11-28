@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { BaseButton } from "../../components";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useUser } from "../context/UserContext";
 import { signInWithGoogle } from "../auth/firebaseAuthService";
 import { logAnalyticsEvent } from "../services/analyticsService";
 import { friendlyAuthMessage } from "../auth/authErrors";
+import { colors, font, radius } from "../theme";
 
 interface Props {
   label: string;
@@ -44,17 +44,33 @@ const GoogleSignInButton: React.FC<Props> = ({ label, onError, onStart, trackAsS
         <Text style={styles.dividerText}>or</Text>
         <View style={styles.dividerLine} />
       </View>
-      <BaseButton variant="outline" fullWidth onPress={handlePress} disabled={busy}>
-        {busy ? "Opening Google..." : label}
-      </BaseButton>
+      <TouchableOpacity
+        style={[styles.button, busy && styles.buttonDisabled]}
+        onPress={handlePress}
+        disabled={busy}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.buttonText}>{busy ? "Opening Google..." : label}</Text>
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  dividerRow: { flexDirection: "row", alignItems: "center", marginVertical: 14 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#E2E8F0" },
-  dividerText: { marginHorizontal: 12, color: "#94A3B8", fontSize: 13, fontFamily: "Inter_400Regular" },
+  dividerRow: { flexDirection: "row", alignItems: "center", marginVertical: 16 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.hairline },
+  dividerText: { marginHorizontal: 12, color: colors.textMuted, fontSize: 13, lineHeight: 18, fontFamily: font.regular },
+  button: {
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonDisabled: { opacity: 0.5 },
+  buttonText: { color: colors.text, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
 });
 
 export default GoogleSignInButton;
