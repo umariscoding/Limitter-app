@@ -225,8 +225,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', marginBottom: 6 },
-  headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
+  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: '#FFFFFF', marginBottom: 6 },
+  headerSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
   scroll: { flex: 1 },
   scrollContent: { padding: 20, paddingBottom: 16 },
   reEnableBody: { flex: 1, padding: 20, justifyContent: 'center' },
@@ -238,8 +238,8 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E8ECF4',
   },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 6 },
-  sectionBody: { fontSize: 13, color: '#475569', lineHeight: 19 },
+  sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A', marginBottom: 6 },
+  sectionBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#475569', lineHeight: 19 },
   footer: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 20,
@@ -261,7 +261,7 @@ const s = StyleSheet.create({
     marginRight: 12,
   },
   checkboxChecked: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  checkboxLabel: { flex: 1, fontSize: 13, color: '#334155', fontWeight: '600' },
+  checkboxLabel: { flex: 1, fontSize: 13, color: '#334155', fontFamily: "Inter_600SemiBold" },
   acceptBtn: {
     backgroundColor: '#10B981',
     paddingVertical: 14,
@@ -271,14 +271,14 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   acceptBtnDisabled: { backgroundColor: '#A7F3D0' },
-  acceptBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  acceptBtnText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 15 },
   declineBtn: {
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  declineBtnText: { color: '#64748B', fontWeight: '600', fontSize: 14 },
+  declineBtnText: { color: '#64748B', fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
 
 export default AccessibilityDisclosureScreen;

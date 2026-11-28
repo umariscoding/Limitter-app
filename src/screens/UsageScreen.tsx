@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     color: '#0F172A',
   },
   content: {

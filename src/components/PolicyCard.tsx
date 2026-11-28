@@ -10,7 +10,7 @@ interface PolicyCardProps {
   onLockNow?: (limit: UIPolicy) => void;
 }
 
-export default function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
+function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
   // During an active manual lock, display is driven by the snapshot captured
   // at lock start — not the live server value. This freezes the bar/percentage
   // at exactly what the user saw when they pressed Lock Now, regardless of any
@@ -46,7 +46,7 @@ export default function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardP
   // Bar color is driven by pct, which is frozen during a manual lock — matches
   // spec: color stays whatever it was at lock moment (red if exceeded, etc.).
   const progressColors: [string, string] = isBlocked
-    ? ['#EF4444', '#DC2626']
+    ? ['#DC2626', '#DC2626']
     : isWarning
       ? ['#F59E0B', '#D97706']
       : ['#10B981', '#059669'];
@@ -84,7 +84,7 @@ export default function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardP
       <View style={s.topRow}>
         <View style={s.iconWrap}>
           {isBlocked ? (
-            <ShieldOff size={20} color={isManualLocked ? '#D97706' : '#EF4444'} />
+            <ShieldOff size={20} color={isManualLocked ? '#D97706' : '#DC2626'} />
           ) : (
             <Shield size={20} color="#21e396ff" />
           )}
@@ -181,8 +181,8 @@ const s = StyleSheet.create({
     marginRight: 12,
   },
   titleWrap: { flex: 1 },
-  name: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
-  typeLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '500', marginTop: 1 },
+  name: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  typeLabel: { fontSize: 11, color: '#94A3B8', fontFamily: "Inter_500Medium", marginTop: 1 },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,15 +197,15 @@ const s = StyleSheet.create({
   statusIdle: { backgroundColor: '#F8FAFC' },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   dotActive: { backgroundColor: '#10B981' },
-  dotBlocked: { backgroundColor: '#EF4444' },
+  dotBlocked: { backgroundColor: '#DC2626' },
   dotLocked: { backgroundColor: '#F59E0B' },
   dotIdle: { backgroundColor: '#CBD5E1' },
-  statusText: { fontSize: 11, fontWeight: '700' },
+  statusText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   statusActiveText: { color: '#059669' },
   statusBlockedText: { color: '#DC2626' },
   statusLockedText: { color: '#B45309' },
   statusIdleText: { color: '#94A3B8' },
-  frozenLabel: { color: '#B45309', fontWeight: '700', fontSize: 11 },
+  frozenLabel: { color: '#B45309', fontFamily: "Inter_600SemiBold", fontSize: 11 },
   remainingLocked: { color: '#B45309' },
   usageRow: {
     flexDirection: 'row',
@@ -214,10 +214,10 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   usageLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  usageText: { fontSize: 13, fontWeight: '600', color: '#475569' },
+  usageText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#475569' },
   usageSeparator: { color: '#CBD5E1' },
-  remainingText: { fontSize: 12, fontWeight: '600', color: '#10B981' },
-  remainingBlocked: { color: '#EF4444' },
+  remainingText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: '#10B981' },
+  remainingBlocked: { color: '#DC2626' },
   progressTrack: {
     height: 6,
     backgroundColor: '#F1F5F9',
@@ -235,10 +235,12 @@ const s = StyleSheet.create({
     borderRadius: 12,
     marginTop: 12,
   },
-  overrideBtnActive: { backgroundColor: '#EF4444' },
+  overrideBtnActive: { backgroundColor: '#DC2626' },
   overrideBtnDisabled: { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
-  overrideBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
-  overrideBtnTextDisabled: { color: '#64748B', fontWeight: '600', fontSize: 13 },
+  overrideBtnText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  overrideBtnTextDisabled: { color: '#64748B', fontFamily: "Inter_600SemiBold", fontSize: 13 },
   lockNowBtn: { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#CBD5E1' },
-  lockNowBtnText: { color: '#0F172A', fontWeight: '700', fontSize: 14 },
+  lockNowBtnText: { color: '#0F172A', fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
+
+export default React.memo(PolicyCard);

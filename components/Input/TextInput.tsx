@@ -1,4 +1,5 @@
 import React, { forwardRef, useState } from 'react';
+import { notifyInputFocused } from '../../src/utils/inputFocusBus';
 import { View, Text, TextInput as RNTextInput, StyleSheet, TextInputProps as RNTextInputProps, TouchableOpacity } from 'react-native';
 
 export interface TextInputProps extends RNTextInputProps {
@@ -26,6 +27,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
             secureTextEntry={!!isActuallySecure}
             placeholderTextColor="#94A3B8"
             {...props}
+            onFocus={(e) => { notifyInputFocused(); props.onFocus?.(e); }}
           />{secureTextEntry ? (<TouchableOpacity
               style={styles.eyeButton}
               onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -44,12 +46,10 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: "Inter_500Medium",
     color: '#64748B',
     marginBottom: 8,
     marginLeft: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   inputWrapper: {
     width: '100%',
@@ -59,9 +59,9 @@ const styles = StyleSheet.create({
     height: 56,
     width: '100%',
     borderWidth: 1.5,
-    borderRadius: 16,
+    borderRadius: 14,
     paddingHorizontal: 16,
-    fontSize: 15,
+    fontSize: 15, fontFamily: "Inter_400Regular",
     color: '#0F172A',
     backgroundColor: '#F8FAFC',
   },
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   inputError: {
-    borderColor: '#EF4444',
+    borderColor: '#DC2626',
   },
   eyeButton: {
     position: 'absolute',
@@ -81,13 +81,12 @@ const styles = StyleSheet.create({
   eyeText: {
     color: '#10B981', // Figma Teal
     fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+    fontFamily: "Inter_600SemiBold",
   },
   errorText: {
     marginTop: 6,
-    fontSize: 12,
-    color: '#EF4444',
+    fontSize: 12, fontFamily: "Inter_400Regular",
+    color: '#DC2626',
     marginLeft: 4,
   },
 });

@@ -80,7 +80,7 @@ export const Toast: React.FC<ToastProps> = ({
   const getBackgroundColor = () => {
     switch (type) {
       case 'success': return '#10B981'; // Figma Teal
-      case 'error': return '#EF4444';
+      case 'error': return '#DC2626';
       case 'info': return '#3B82F6';
       default: return '#1E293B';
     }
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   text: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     textAlign: 'center',
   },
 });

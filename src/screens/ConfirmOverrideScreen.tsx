@@ -129,15 +129,15 @@ export default function ConfirmOverrideScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.card}>
-          <LinearGradient colors={['#EEF2FF', '#F5F3FF']} style={styles.iconCircle}>
-            <ShieldOff size={28} color="#6366F1" />
+          <LinearGradient colors={['#ECFDF5', '#F5F3FF']} style={styles.iconCircle}>
+            <ShieldOff size={28} color="#10B981" />
           </LinearGradient>
 
           <Text style={styles.overrideTitle}>{String(overrideConfig.overrideTitle)}</Text>
           <Text style={styles.overrideDesc}>{String(overrideConfig.overrideDescription)}</Text>
 
           {balanceLoading ? (
-            <ActivityIndicator size="small" color="#6366F1" style={{ marginVertical: 20 }} />
+            <ActivityIndicator size="small" color="#10B981" style={{ marginVertical: 20 }} />
           ) : (
             <View style={styles.balanceSection}>
               {hasCredits ? (
@@ -147,7 +147,7 @@ export default function ConfirmOverrideScreen() {
                 </View>
               ) : (
                 <View style={[styles.creditsBadge, styles.noCreditsBadge]}>
-                  <Zap size={16} color="#EF4444" />
+                  <Zap size={16} color="#DC2626" />
                   <Text style={[styles.creditsBadgeText, { color: '#DC2626' }]}>No overrides available</Text>
                 </View>
               )}
@@ -170,7 +170,7 @@ export default function ConfirmOverrideScreen() {
                 : [
                     ...(balance.freeOverridesPerMonth > 0 ? [{ label: 'Plan credits', value: `${balance.freeRemaining} / ${balance.freeOverridesPerMonth}` }] : []),
                     ...(balance.grantedCredits > 0 ? [{ label: 'Purchased', value: `${balance.grantedRemaining} / ${balance.grantedCredits}` }] : []),
-                    { label: 'Total available', value: String(totalAvailable), color: totalAvailable > 0 ? '#10B981' : '#EF4444' },
+                    { label: 'Total available', value: String(totalAvailable), color: totalAvailable > 0 ? '#10B981' : '#DC2626' },
                   ]),
             ].map((row, i) => (
               <View key={i} style={styles.detailRow}>
@@ -192,7 +192,7 @@ export default function ConfirmOverrideScreen() {
               <Text style={styles.upgradeTitle}>Need more overrides?</Text>
               <Text style={styles.upgradeDesc}>Buy any number of overrides at $1.99 each</Text>
             </View>
-            <ArrowUpRight size={20} color="#6366F1" />
+            <ArrowUpRight size={20} color="#10B981" />
           </TouchableOpacity>
         )}
 
@@ -240,41 +240,41 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   backButton: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   scrollContent: { padding: 20 },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3, marginBottom: 16 },
   iconCircle: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  overrideTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 6 },
-  overrideDesc: { fontSize: 14, color: '#64748B', textAlign: 'center', lineHeight: 20, marginBottom: 16 },
+  overrideTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 6 },
+  overrideDesc: { fontSize: 14, fontFamily: "Inter_400Regular", color: '#64748B', textAlign: 'center', lineHeight: 20, marginBottom: 16 },
   balanceSection: { marginBottom: 16 },
   creditsBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: '#BBF7D0' },
   noCreditsBadge: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  creditsBadgeText: { fontSize: 14, fontWeight: '700', color: '#059669' },
+  creditsBadgeText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#059669' },
   expirationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFBEB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#FDE68A' },
-  expirationText: { fontSize: 13, color: '#92400E', fontWeight: '600' },
+  expirationText: { fontSize: 13, color: '#92400E', fontFamily: "Inter_600SemiBold" },
 
   detailCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
-  detailTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 12 },
+  detailTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A', marginBottom: 12 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
-  detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  detailLabel: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#64748B' },
+  detailValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
 
   infoBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F0FDF4', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 20 },
-  infoText: { flex: 1, fontSize: 13, color: '#065F46', fontWeight: '600' },
+  infoText: { flex: 1, fontSize: 13, color: '#065F46', fontFamily: "Inter_600SemiBold" },
 
-  upgradeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#EEF2FF', borderRadius: 14, padding: 18, borderWidth: 1, borderColor: '#C7D2FE', marginBottom: 20 },
-  upgradeTitle: { fontSize: 15, fontWeight: '700', color: '#3730A3', marginBottom: 2 },
-  upgradeDesc: { fontSize: 12, color: '#6366F1' },
+  upgradeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#ECFDF5', borderRadius: 14, padding: 18, borderWidth: 1, borderColor: '#A7F3D0', marginBottom: 20 },
+  upgradeTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#065F46', marginBottom: 2 },
+  upgradeDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#10B981' },
 
   confirmBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 16, shadowColor: '#10B981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 },
   btnDisabled: { opacity: 0.7, shadowOpacity: 0 },
-  confirmBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  confirmBtnText: { color: '#FFFFFF', fontSize: 16, fontFamily: "Inter_600SemiBold" },
 
   nudgeCard: { backgroundColor: '#FFFBEB', borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: '#FDE68A', marginBottom: 20 },
-  nudgeEmoji: { fontSize: 24, marginBottom: 10 },
-  nudgeText: { fontSize: 14, fontWeight: '600', color: '#92400E', textAlign: 'center', lineHeight: 20, fontStyle: 'italic' },
+  nudgeEmoji: { fontSize: 24, fontFamily: "Inter_400Regular", marginBottom: 10 },
+  nudgeText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#92400E', textAlign: 'center', lineHeight: 20, fontStyle: 'italic' },
 
   securityFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20 },
-  securityText: { fontSize: 11, color: '#CBD5E1', fontWeight: '500' },
+  securityText: { fontSize: 11, color: '#CBD5E1', fontFamily: "Inter_500Medium" },
 });

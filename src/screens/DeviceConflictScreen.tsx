@@ -95,7 +95,7 @@ export default function DeviceConflictScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#DC2626" />
-      <LinearGradient colors={["#DC2626", "#EF4444"]} style={[styles.header, { paddingTop: insets.top + 40 }]}>
+      <LinearGradient colors={["#DC2626", "#DC2626"]} style={[styles.header, { paddingTop: insets.top + 40 }]}>
         <View style={styles.iconCircle}>
           <AlertTriangle size={32} color="#FFFFFF" />
         </View>
@@ -110,7 +110,7 @@ export default function DeviceConflictScreen() {
         {devices.map((d) => (
           <View key={d.deviceId} style={styles.deviceCard}>
             <View style={styles.deviceIconWrap}>
-              <Smartphone size={22} color="#6366F1" />
+              <Smartphone size={22} color="#10B981" />
             </View>
             <View style={styles.deviceInfo}>
               <Text style={styles.deviceName}>{d.deviceName}</Text>
@@ -162,11 +162,11 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     marginBottom: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
   },
-  headerTitle: { fontSize: 22, fontWeight: "900", color: "#FFFFFF" },
-  headerSub: { fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 6, textAlign: "center", paddingHorizontal: 40, fontWeight: "500" },
+  headerTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  headerSub: { fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 6, textAlign: "center", paddingHorizontal: 40, fontFamily: "Inter_500Medium" },
 
   content: { padding: 20, flex: 1 },
-  sectionTitle: { fontSize: 13, fontWeight: "700", color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 },
+  sectionTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 },
   deviceCard: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#FFFFFF", padding: 16, borderRadius: 16,
@@ -175,24 +175,24 @@ const styles = StyleSheet.create({
   },
   deviceIconWrap: {
     width: 44, height: 44, borderRadius: 14,
-    backgroundColor: "#EEF2FF", alignItems: "center", justifyContent: "center",
+    backgroundColor: "#ECFDF5", alignItems: "center", justifyContent: "center",
   },
   deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
-  devicePlatform: { fontSize: 13, color: "#94A3B8", marginTop: 2, textTransform: "capitalize" },
+  deviceName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#0F172A" },
+  devicePlatform: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#94A3B8", marginTop: 2, textTransform: "capitalize" },
 
-  helpText: { fontSize: 14, color: "#64748B", lineHeight: 20, marginTop: 8, marginBottom: 20 },
-  errorText: { fontSize: 14, color: "#DC2626", fontWeight: "600", marginBottom: 12 },
+  helpText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#64748B", lineHeight: 20, marginTop: 8, marginBottom: 20 },
+  errorText: { fontSize: 14, color: "#DC2626", fontFamily: "Inter_600SemiBold", marginBottom: 12 },
 
   replaceBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: "#DC2626", paddingVertical: 16, borderRadius: 14, marginBottom: 12,
   },
-  replaceBtnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 16 },
+  replaceBtnText: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold", fontSize: 16 },
 
   backBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     paddingVertical: 14, marginTop: 4,
   },
-  backBtnText: { color: "#64748B", fontWeight: "600", fontSize: 15 },
+  backBtnText: { color: "#64748B", fontFamily: "Inter_600SemiBold", fontSize: 15 },
 });

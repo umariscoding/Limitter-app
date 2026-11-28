@@ -36,7 +36,7 @@ export default function ActivityScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color="#4F46E5" />
+          <ActivityIndicator size="large" color="#059669" />
           <Text style={styles.loadingText}>Loading activity...</Text>
         </View>
       </SafeAreaView>
@@ -111,23 +111,23 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     color: '#0F172A',
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 12, fontFamily: "Inter_400Regular",
     color: '#64748B',
     marginTop: 2,
   },
   backBtn: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: '#059669',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
   },
   backBtnText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: "Inter_700Bold",
   },
   content: {
     padding: 16,
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: '#0F172A',
-    fontWeight: '700',
+    fontFamily: "Inter_700Bold",
     marginBottom: 6,
   },
   emptySubText: {
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: '#0F172A',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     marginBottom: 6,
   },
   cardLine: {
@@ -177,11 +177,11 @@ const styles = StyleSheet.create({
   },
   cardDate: {
     color: '#94A3B8',
-    fontSize: 11,
+    fontSize: 11, fontFamily: "Inter_400Regular",
     marginBottom: 6,
   },
   status: {
-    fontWeight: '800',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 12,
   },
   active: {

@@ -15,7 +15,7 @@ import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import SideDrawer from '../components/SideDrawer';
 import HamburgerButton from '../components/HamburgerButton';
 
-const BAR_COLORS = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#14B8A6'];
+const BAR_COLORS = ['#059669', '#0EA5E9', '#10B981', '#F59E0B', '#DC2626', '#14B8A6'];
 
 export default function DailyLimitsGraphScreen() {
   const navigation = useNavigation<any>();
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E2E8F0',
   },
   backButton: { padding: 8 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   headerSpacer: { width: 40 },
   content: { padding: 16 },
   centerWrap: { marginTop: 60, alignItems: 'center' },
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
   },
-  emptyTitle: { fontWeight: '700', color: '#0F172A', marginBottom: 6 },
+  emptyTitle: { fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 6 },
   emptySub: { color: '#64748B' },
   summaryCard: {
     backgroundColor: '#FFFFFF',
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
-  summaryTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  summaryTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   summaryText: { marginTop: 6, color: '#475569' },
   rowCard: {
     backgroundColor: '#FFFFFF',
@@ -160,13 +160,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   rowHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  rowName: { fontWeight: '700', color: '#0F172A', flex: 1, paddingRight: 8 },
-  rowValue: { color: '#475569', fontWeight: '600' },
+  rowName: { fontFamily: "Inter_700Bold", color: '#0F172A', flex: 1, paddingRight: 8 },
+  rowValue: { color: '#475569', fontFamily: "Inter_600SemiBold" },
   progressBg: { height: 10, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 999 },
   rowFooter: { marginTop: 8, flexDirection: 'row', justifyContent: 'space-between' },
-  rowPct: { color: '#64748B', fontSize: 12 },
-  rowStatus: { fontWeight: '700', fontSize: 12 },
+  rowPct: { color: '#64748B', fontSize: 12, fontFamily: "Inter_400Regular" },
+  rowStatus: { fontFamily: "Inter_600SemiBold", fontSize: 12 },
   active: { color: '#16A34A' },
   blocked: { color: '#DC2626' },
 });

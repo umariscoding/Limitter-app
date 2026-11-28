@@ -61,7 +61,7 @@ export default function AddContentScreen() {
         {contentList.map((item) => (
           <View key={item.id} style={styles.contentCard}>
             <View style={styles.iconContainer}>
-              {getIcon(item.icon, 22, "#4F46E5")}
+              {getIcon(item.icon, 22, "#059669")}
             </View>
             <View style={styles.infoContainer}>
               <Text style={styles.name}>{item.name}</Text>
@@ -109,11 +109,11 @@ const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 24,
     color: '#0F172A',
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     color: '#0F172A',
     flex: 1,
     textAlign: 'center',
@@ -149,19 +149,19 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   icon: {
-    fontSize: 22,
+    fontSize: 22, fontFamily: "Inter_400Regular",
   },
   infoContainer: {
     flex: 1,
   },
   name: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     color: '#1E293B',
     marginBottom: 4,
   },
   category: {
-    fontSize: 13,
+    fontSize: 13, fontFamily: "Inter_400Regular",
     color: '#64748B',
   },
   toggleBtn: {
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
   },
   toggleTextActive: {
     color: '#166534',
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   addButton: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: '#059669',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
@@ -203,6 +203,6 @@ const styles = StyleSheet.create({
   addButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
   },
 });

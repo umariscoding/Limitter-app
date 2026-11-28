@@ -4,12 +4,11 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
-  ScrollView,
   Keyboard,
   StatusBar,
 } from "react-native";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { BaseButton, TextInput, Toast } from "../../components";
@@ -17,6 +16,8 @@ import { Image } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { signUp } from "../auth/firebaseAuthService";
 import { logAnalyticsEvent } from "../services/analyticsService";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { friendlyAuthMessage } from "../auth/authErrors";
 
 const logo = require("../assets/logo.png");
 
@@ -60,7 +61,7 @@ const SignupScreen: React.FC = () => {
       if (code === "auth/email-already-in-use") setError("An account with this email already exists");
       else if (code === "auth/weak-password") setError("Password is too weak. Use at least 8 characters with uppercase, lowercase, number, and special character.");
       else if (code === "auth/invalid-email") setError("Invalid email address");
-      else setError(err?.message || "Signup failed");
+      else setError(friendlyAuthMessage(err, "Couldn't create your account. Please try again."));
     } finally { setIsLoading(false); }
   };
 
@@ -68,8 +69,7 @@ const SignupScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#059669" />
       <Toast visible={showToast} message="Account created! Check your email to verify." onHide={() => setShowToast(false)} type="success" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.flex}>        <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <LinearGradient colors={["#059669", "#10B981"]} style={[styles.headerGradient, { paddingTop: insets.top + 40 }]}>
             <View style={styles.iconCircle}>
               <Image source={logo} style={styles.logoImg} resizeMode="contain" />
@@ -87,6 +87,13 @@ const SignupScreen: React.FC = () => {
             <BaseButton variant="primary" fullWidth onPress={handleSignup} disabled={isLoading} style={styles.signupButton}>
               {isLoading ? "Creating account..." : "Create Account"}
             </BaseButton>
+
+            <GoogleSignInButton
+              label="Sign up with Google"
+              trackAsSignup
+              onStart={() => setError(null)}
+              onError={setError}
+            />
           </View>
 
           <View style={styles.footer}>
@@ -95,8 +102,8 @@ const SignupScreen: React.FC = () => {
               <Text style={styles.loginText}>Sign In</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
 
       {/* Header gradient scrolls with content — this fixed strip keeps the
           true status-bar row colored regardless of scroll position. */}
@@ -114,15 +121,15 @@ const styles = StyleSheet.create({
   headerGradient: { alignItems: "center", paddingTop: 40, paddingBottom: 36 },
   iconCircle: { width: 64, height: 64, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden" },
   logoImg: { width: 46, height: 46 },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
-  headerSubtitle: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 4, fontWeight: "500" },
+  headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  headerSubtitle: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 4, fontFamily: "Inter_500Medium" },
 
   formCard: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -16, borderRadius: 24, padding: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
   signupButton: { marginTop: 16, marginBottom: 8 },
 
   footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: "auto", paddingVertical: 24 },
-  footerText: { color: "#64748B", fontSize: 14 },
-  loginText: { color: "#10B981", fontWeight: "800", fontSize: 14 },
+  footerText: { color: "#64748B", fontSize: 14, fontFamily: "Inter_400Regular" },
+  loginText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
 
 export default SignupScreen;

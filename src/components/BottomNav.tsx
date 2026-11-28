@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapActive: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#ECFDF5',
   },
-  label: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  label: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginTop: 2 },
 });

@@ -1,4 +1,8 @@
 export const BASE_URL = "https://limitter-api-production.up.railway.app";
+// Web OAuth client from the Firebase project (Authentication > Google). Public
+// by design: it identifies the app to Google, it is not a secret.
+export const GOOGLE_WEB_CLIENT_ID =
+  "642984588666-5l4tbuc4gn7mqe2ac5htedhq05b9upoa.apps.googleusercontent.com";
 export const API = {
   SetupAccount: "/api/auth/setup-account",
   Bootstrap: "/api/auth/bootstrap",

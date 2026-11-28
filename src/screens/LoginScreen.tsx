@@ -4,17 +4,18 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
-  ScrollView,
   Keyboard,
   StatusBar,
 } from "react-native";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { signIn } from "../auth/firebaseAuthService";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { friendlyAuthMessage } from "../auth/authErrors";
 import { BaseButton, TextInput, Toast } from "../../components";
 import { Image } from "react-native";
 
@@ -58,7 +59,7 @@ const LoginScreen: React.FC = () => {
       } else if (code === "auth/too-many-requests") {
         setError("Too many attempts. Try again later.");
       } else {
-        setError(message || "Login failed");
+        setError(friendlyAuthMessage(err, "Couldn't sign in. Please try again."));
       }
     } finally { setIsLoading(false); }
   };
@@ -67,8 +68,7 @@ const LoginScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#059669" />
       <Toast visible={showToast} message="Logged in successfully" onHide={() => setShowToast(false)} type="success" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.flex}>        <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <LinearGradient colors={["#059669", "#10B981"]} style={[styles.headerGradient, { paddingTop: insets.top + 48 }]}>
             <View style={styles.iconCircle}>
               <Image source={logo} style={styles.logoImg} resizeMode="contain" />
@@ -115,6 +115,12 @@ const LoginScreen: React.FC = () => {
             >
               {isLoading ? "Signing in..." : "Sign In"}
             </BaseButton>
+
+            <GoogleSignInButton
+              label="Continue with Google"
+              onStart={() => setError(null)}
+              onError={setError}
+            />
           </View>
 
           <View style={styles.footer}>
@@ -123,8 +129,8 @@ const LoginScreen: React.FC = () => {
               <Text style={styles.signUpText}>Create one</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
 
       {/* Header gradient scrolls with content — this fixed strip keeps the
           true status-bar row colored regardless of scroll position. */}
@@ -142,18 +148,18 @@ const styles = StyleSheet.create({
   headerGradient: { alignItems: "center", paddingTop: 48, paddingBottom: 40 },
   iconCircle: { width: 72, height: 72, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden" },
   logoImg: { width: 52, height: 52 },
-  appName: { fontSize: 32, fontWeight: "900", color: "#FFFFFF", letterSpacing: -0.5 },
-  tagline: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 6, fontWeight: "500" },
+  appName: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: -0.5 },
+  tagline: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 6, fontFamily: "Inter_500Medium" },
 
   formCard: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -20, borderRadius: 24, padding: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
-  formTitle: { fontSize: 22, fontWeight: "800", color: "#0F172A", marginBottom: 24 },
+  formTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#0F172A", marginBottom: 24 },
   forgotContainer: { alignSelf: "flex-end", marginTop: -8, marginBottom: 24, padding: 4 },
-  forgotText: { color: "#10B981", fontWeight: "700", fontSize: 13 },
+  forgotText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 13 },
   loginButton: { marginBottom: 8 },
 
   footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: "auto", paddingVertical: 24 },
-  footerText: { color: "#64748B", fontSize: 14 },
-  signUpText: { color: "#10B981", fontWeight: "800", fontSize: 14 },
+  footerText: { color: "#64748B", fontSize: 14, fontFamily: "Inter_400Regular" },
+  signUpText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
 
 export default LoginScreen;

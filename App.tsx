@@ -1,4 +1,5 @@
 import React from "react";
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
@@ -331,7 +332,9 @@ function AppInner(): React.JSX.Element {
   );
 }
 
-function App(): React.JSX.Element {
+function App(): React.JSX.Element | null {
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
       <AppAlertProvider>
@@ -349,10 +352,10 @@ function App(): React.JSX.Element {
 
 const errorStyles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#FFFFFF' },
-  title: { fontSize: 22, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  message: { fontSize: 15, color: '#64748B', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
-  retryBtn: { backgroundColor: '#4F46E5', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
-  retryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 12 },
+  message: { fontSize: 15, fontFamily: "Inter_400Regular", color: '#64748B', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  retryBtn: { backgroundColor: '#059669', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
+  retryText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 16 },
 });
 
 const gateStyles = StyleSheet.create({

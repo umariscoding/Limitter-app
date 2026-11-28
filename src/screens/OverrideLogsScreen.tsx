@@ -60,7 +60,7 @@ export default function OverrideLogsScreen() {
   const getModeLabel = (mode: string) =>
     mode === 'free_credit' ? 'Free Credit' : mode === 'paid' ? 'Purchased' : mode || 'Unknown';
   const getModeColors = (mode: string): [string, string] =>
-    mode === 'free_credit' ? ['#10B981', '#059669'] : ['#6366F1', '#4F46E5'];
+    mode === 'free_credit' ? ['#10B981', '#059669'] : ['#10B981', '#059669'];
 
   const humanizeName = (key: string): string => {
     const generic = new Set(['com', 'org', 'net', 'io', 'android', 'app', 'apps', 'mobile', 'lite']);
@@ -117,7 +117,7 @@ export default function OverrideLogsScreen() {
       >
         {loading ? (
           <View style={s.emptyState}>
-            <ActivityIndicator size="large" color="#6366F1" />
+            <ActivityIndicator size="large" color="#10B981" />
           </View>
         ) : (
           <>
@@ -224,44 +224,44 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   backBtn: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   scrollContent: { padding: 20 },
 
   balanceCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 12, shadowColor: '#64748B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
   balanceHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   balanceIconWrap: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFBEB', alignItems: 'center', justifyContent: 'center' },
-  balanceTitle: { fontSize: 13, color: '#64748B', fontWeight: '500' },
-  balanceTotal: { fontSize: 28, fontWeight: '900', color: '#0F172A', marginTop: 2 },
+  balanceTitle: { fontSize: 13, color: '#64748B', fontFamily: "Inter_500Medium" },
+  balanceTotal: { fontSize: 28, fontFamily: "Inter_700Bold", color: '#0F172A', marginTop: 2 },
   balanceDivider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 16 },
   balanceGrid: { flexDirection: 'row', justifyContent: 'space-between' },
   balanceStat: { alignItems: 'center', flex: 1 },
-  balanceStatValue: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  balanceStatLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
+  balanceStatValue: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A' },
+  balanceStatLabel: { fontSize: 11, color: '#94A3B8', fontFamily: "Inter_600SemiBold", marginTop: 2 },
 
   buyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, marginBottom: 24 },
-  buyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  buyBtnText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 14 },
 
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
+  sectionTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
   emptyIconWrap: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#334155', marginBottom: 6 },
-  emptyDesc: { fontSize: 13, color: '#94A3B8', textAlign: 'center', paddingHorizontal: 40 },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#334155', marginBottom: 6 },
+  emptyDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#94A3B8', textAlign: 'center', paddingHorizontal: 40 },
 
   logCard: { flexDirection: 'row', marginBottom: 4 },
   timelineRow: { width: 24, alignItems: 'center', paddingTop: 6 },
-  timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#6366F1', borderWidth: 2, borderColor: '#C7D2FE' },
+  timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#10B981', borderWidth: 2, borderColor: '#A7F3D0' },
   timelineLine: { width: 2, flex: 1, backgroundColor: '#E2E8F0', marginTop: 4 },
   logContent: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginBottom: 8, marginLeft: 8, borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
   logHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  logTarget: { fontSize: 15, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
+  logTarget: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#0F172A', flex: 1, marginRight: 8 },
   countBadge: { backgroundColor: '#F1F5F9', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, marginRight: 6 },
-  countBadgeText: { fontSize: 11, fontWeight: '800', color: '#475569' },
+  countBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: '#475569' },
   modeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  modeBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
+  modeBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: '#FFFFFF' },
   logMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  logDate: { fontSize: 12, color: '#94A3B8' },
+  logDate: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#94A3B8' },
   logFooter: { flexDirection: 'row', gap: 12 },
-  logType: { fontSize: 11, color: '#94A3B8', fontWeight: '600', textTransform: 'uppercase' },
-  logStatus: { fontSize: 11, color: '#10B981', fontWeight: '700', textTransform: 'uppercase' },
+  logType: { fontSize: 11, color: '#94A3B8', fontFamily: "Inter_600SemiBold", textTransform: 'uppercase' },
+  logStatus: { fontSize: 11, color: '#10B981', fontFamily: "Inter_600SemiBold", textTransform: 'uppercase' },
 });
