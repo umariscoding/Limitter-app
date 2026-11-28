@@ -4,11 +4,10 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StatusBar,
 } from "react-native";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { BaseButton, TextInput, Toast } from "../../components";
@@ -48,8 +47,7 @@ const ForgotPasswordScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#059669" />
       <Toast visible={showToast} message={toastMessage} onHide={() => setShowToast(false)} type={toastType} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.flex}>        <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <LinearGradient colors={["#059669", "#10B981"]} style={[styles.headerGradient, { paddingTop: insets.top + 48 }]}>
             <View style={styles.iconCircle}>
               <Shield size={32} color="#FFFFFF" />
@@ -78,8 +76,8 @@ const ForgotPasswordScreen: React.FC = () => {
               <Text style={styles.backText}>Back to Sign In</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
 
       {/* Header gradient scrolls with content — this fixed strip keeps the
           true status-bar row colored regardless of scroll position. */}
@@ -95,12 +93,12 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   headerGradient: { alignItems: "center", paddingTop: 48, paddingBottom: 40 },
   iconCircle: { width: 64, height: 64, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
-  headerSubtitle: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 6, fontWeight: "500", textAlign: "center", paddingHorizontal: 40 },
+  headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  headerSubtitle: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 6, fontFamily: "Inter_500Medium", textAlign: "center", paddingHorizontal: 40 },
   formCard: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -16, borderRadius: 24, padding: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
   actionBtn: { marginTop: 16, marginBottom: 8 },
   footer: { justifyContent: "center", alignItems: "center", marginTop: "auto", paddingVertical: 24 },
-  backText: { color: "#10B981", fontWeight: "800", fontSize: 14 },
+  backText: { color: "#10B981", fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
 
 export default ForgotPasswordScreen;

@@ -189,8 +189,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', marginBottom: 6 },
-  headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
+  headerTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#FFFFFF', marginBottom: 6 },
+  headerSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
 
   scroll: { flex: 1 },
   scrollContent: { padding: 20, paddingBottom: 16 },
@@ -202,8 +202,8 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E8ECF4',
   },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 6 },
-  sectionBody: { fontSize: 13, color: '#475569', lineHeight: 19 },
+  sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A', marginBottom: 6 },
+  sectionBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#475569', lineHeight: 19 },
 
   footer: {
     backgroundColor: '#FFFFFF',
@@ -226,7 +226,7 @@ const s = StyleSheet.create({
     marginRight: 12,
   },
   checkboxChecked: { backgroundColor: '#10B981', borderColor: '#10B981' },
-  checkboxLabel: { flex: 1, fontSize: 13, color: '#334155', fontWeight: '600' },
+  checkboxLabel: { flex: 1, fontSize: 13, color: '#334155', fontFamily: "Inter_600SemiBold" },
 
   acceptBtn: {
     backgroundColor: '#10B981',
@@ -236,7 +236,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   acceptBtnDisabled: { backgroundColor: '#A7F3D0' },
-  acceptBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  acceptBtnText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 15 },
 });
 
 export default TermsAndConditionsScreen;

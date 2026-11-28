@@ -48,7 +48,7 @@ interface ProfileData {
 
 const PLAN_COLORS: Record<string, [string, string]> = {
   free: ['#64748B', '#475569'],
-  pro: ['#6366F1', '#4F46E5'],
+  pro: ['#10B981', '#059669'],
   elite: ['#F59E0B', '#D97706'],
   ultra_elite: ['#7C3AED', '#5B21B6'],
 };
@@ -187,12 +187,12 @@ export default function SettingsScreen() {
       >
         {loading ? (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color="#6366F1" />
+            <ActivityIndicator size="large" color="#10B981" />
           </View>
         ) : profile ? (
           <>
             <View style={styles.profileCard}>
-              <LinearGradient colors={['#6366F1', '#818CF8']} style={styles.avatarGradient}>
+              <LinearGradient colors={['#10B981', '#34D399']} style={styles.avatarGradient}>
                 <Text style={styles.avatarLetter}>
                   {(profile.user.displayName || profile.user.email)?.[0]?.toUpperCase() || 'U'}
                 </Text>
@@ -235,7 +235,7 @@ export default function SettingsScreen() {
               <ChevronRight size={18} color="#CBD5E1" />
             </TouchableOpacity>
             <TouchableOpacity style={styles.menuCard} onPress={handleResetPassword}>
-              <Lock size={20} color="#6366F1" />
+              <Lock size={20} color="#10B981" />
               <View style={styles.menuContent}>
                 <Text style={styles.menuLabel}>Reset Password</Text>
               </View>
@@ -244,7 +244,7 @@ export default function SettingsScreen() {
 
             <Text style={styles.sectionTitle}>Subscription</Text>
             <TouchableOpacity style={styles.menuCard} onPress={() => navigation.navigate('SubscriptionPlansScreen')}>
-              <CreditCard size={20} color="#6366F1" />
+              <CreditCard size={20} color="#10B981" />
               <View style={styles.menuContent}>
                 <Text style={styles.menuLabel}>Current Plan</Text>
                 <Text style={styles.menuValue}>{formatPlanName(planCode)}</Text>
@@ -256,7 +256,7 @@ export default function SettingsScreen() {
             {profile.devices.list.map(d => (
               <View key={d.deviceId} style={styles.deviceCard}>
                 <View style={styles.deviceIconWrap}>
-                  <Smartphone size={18} color="#6366F1" />
+                  <Smartphone size={18} color="#10B981" />
                 </View>
                 <View style={styles.deviceInfo}>
                   <Text style={styles.deviceName}>{d.deviceName}</Text>
@@ -306,51 +306,51 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: { flexDirection: 'row', backgroundColor: '#FFFFFF', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', alignItems: 'center', justifyContent: 'space-between' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   scrollContent: { padding: 20 },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
 
   profileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 18, borderRadius: 20, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16, shadowColor: '#64748B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
   avatarGradient: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  avatarLetter: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
+  avatarLetter: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#FFFFFF' },
   profileInfo: { flex: 1 },
-  profileName: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  profileEmail: { fontSize: 13, color: '#64748B', marginTop: 2 },
+  profileName: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  profileEmail: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#64748B', marginTop: 2 },
   planBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
-  planBadgeText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.5 },
+  planBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: '#FFFFFF', letterSpacing: 0.5 },
 
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
   statBox: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
-  statValue: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-  statLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
+  statValue: { fontSize: 20, fontFamily: "Inter_700Bold", color: '#0F172A' },
+  statLabel: { fontSize: 11, color: '#94A3B8', fontFamily: "Inter_600SemiBold" },
 
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
+  sectionTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
 
   menuCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 16, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: '#E8ECF4', gap: 14 },
   menuContent: { flex: 1 },
-  menuLabel: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
-  menuValue: { fontSize: 12, color: '#6366F1', fontWeight: '700', marginTop: 2 },
+  menuLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  menuValue: { fontSize: 12, color: '#10B981', fontFamily: "Inter_600SemiBold", marginTop: 2 },
 
   deviceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 8, gap: 12 },
-  deviceIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  deviceIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
   deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  devicePlatform: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  deviceName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  devicePlatform: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#94A3B8', marginTop: 2 },
 
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24, paddingVertical: 14, backgroundColor: '#FEF2F2', borderRadius: 14, borderWidth: 1, borderColor: '#FECACA' },
-  signOutText: { color: '#DC2626', fontWeight: '700', fontSize: 15 },
+  signOutText: { color: '#DC2626', fontFamily: "Inter_600SemiBold", fontSize: 15 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', paddingHorizontal: 24 },
   modalCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 24 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#0F172A', marginBottom: 16 },
-  modalInput: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#0F172A', backgroundColor: '#F8FAFC', marginBottom: 20 },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A', marginBottom: 16 },
+  modalInput: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: "Inter_400Regular", color: '#0F172A', backgroundColor: '#F8FAFC', marginBottom: 20 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalCancelBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: '#E2E8F0' },
-  modalCancelText: { color: '#334155', fontWeight: '600', fontSize: 14 },
+  modalCancelText: { color: '#334155', fontFamily: "Inter_600SemiBold", fontSize: 14 },
   modalSaveBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: '#10B981' },
-  modalSaveText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  modalSaveText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 14 },
 
-  errorText: { fontSize: 16, color: '#64748B', marginBottom: 12 },
-  retryBtn: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: '#6366F1', borderRadius: 10 },
-  retryText: { color: '#FFFFFF', fontWeight: '700' },
+  errorText: { fontSize: 16, fontFamily: "Inter_400Regular", color: '#64748B', marginBottom: 12 },
+  retryBtn: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: '#10B981', borderRadius: 10 },
+  retryText: { color: '#FFFFFF', fontFamily: "Inter_700Bold" },
 });

@@ -89,14 +89,14 @@ const styles = StyleSheet.create({
   },
   headerLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     color: '#2563eb',
     textTransform: 'uppercase',
     marginBottom: 4,
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
+    fontFamily: "Inter_700Bold",
     color: '#111827',
   },
   closeBtn: {
@@ -106,11 +106,11 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: 20,
     color: '#9ca3af',
-    fontWeight: '500',
+    fontFamily: "Inter_500Medium",
   },
   subtitle: {
     marginTop: 6,
-    fontSize: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular",
     color: '#6b7280',
   },
   body: {

@@ -59,7 +59,7 @@ const VARIANT_CONFIG = {
   error: { color: '#DC2626', bg: '#FEF2F2', border: '#FECACA', Icon: XCircle },
   success: { color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', Icon: CheckCircle2 },
   warning: { color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', Icon: AlertTriangle },
-  info: { color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', Icon: Info },
+  info: { color: '#475569', bg: '#F1F5F9', border: '#CBD5E1', Icon: Info },
   confirm: { color: '#0F172A', bg: '#F8FAFC', border: '#E2E8F0', Icon: AlertCircle },
 };
 
@@ -185,13 +185,13 @@ const s = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: "Inter_700Bold",
     color: '#0F172A',
     textAlign: 'center',
     marginBottom: 8,
   },
   message: {
-    fontSize: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular",
     color: '#64748B',
     textAlign: 'center',
     lineHeight: 20,
@@ -226,7 +226,7 @@ const s = StyleSheet.create({
   },
   btnText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
   },
   btnTextCancel: {
     color: '#64748B',

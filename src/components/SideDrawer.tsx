@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: "Inter_700Bold",
     color: '#059669',
   },
   navList: {
@@ -190,11 +190,11 @@ const styles = StyleSheet.create({
   },
   navLabel: {
     fontSize: 16,
-    fontWeight: '500',
+    fontFamily: "Inter_500Medium",
     color: '#334155',
   },
   navLabelActive: {
     color: '#059669',
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
   },
 });

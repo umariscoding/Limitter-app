@@ -149,7 +149,7 @@ export default function ControlPlansScreen() {
               {deviceMax !== -1 && (
                 <View style={s.progressTrack}>
                   <LinearGradient
-                    colors={devicePct >= 100 ? ['#EF4444', '#DC2626'] : ['#10B981', '#34D399']}
+                    colors={devicePct >= 100 ? ['#DC2626', '#DC2626'] : ['#10B981', '#34D399']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={[s.progressFill, { width: `${Math.max(devicePct, 4)}%` }]}
@@ -226,42 +226,42 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   backBtn: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   scrollContent: { padding: 20 },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
 
   planCard: { borderRadius: 20, padding: 20, marginBottom: 20 },
   planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  planLabel: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
-  planName: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
+  planLabel: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontFamily: "Inter_500Medium" },
+  planName: { fontSize: 24, fontFamily: "Inter_700Bold", color: '#FFFFFF', marginTop: 2 },
   upgradeChip: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
-  upgradeChipText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  upgradeChipText: { color: '#FFFFFF', fontFamily: "Inter_600SemiBold", fontSize: 12 },
   planStatsRow: { flexDirection: 'row', gap: 10 },
   planStat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: 10, alignItems: 'center', gap: 4 },
-  planStatValue: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  planStatLabel: { fontSize: 10, color: 'rgba(255,255,255,0.6)', fontWeight: '600' },
+  planStatValue: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: '#FFFFFF' },
+  planStatLabel: { fontSize: 10, color: 'rgba(255,255,255,0.6)', fontFamily: "Inter_600SemiBold" },
 
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
+  sectionTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
   quotaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  quotaLabel: { fontSize: 14, fontWeight: '600', color: '#475569' },
-  quotaValue: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  quotaLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#475569' },
+  quotaValue: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   progressTrack: { height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden', marginBottom: 8 },
   progressFill: { height: '100%', borderRadius: 4 },
-  quotaHint: { fontSize: 12, color: '#94A3B8', fontWeight: '500' },
+  quotaHint: { fontSize: 12, color: '#94A3B8', fontFamily: "Inter_500Medium" },
 
   emptyCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
-  emptyText: { fontSize: 14, color: '#94A3B8', fontWeight: '500' },
+  emptyText: { fontSize: 14, color: '#94A3B8', fontFamily: "Inter_500Medium" },
 
   deviceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 8, gap: 12, shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
   deviceIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
   deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  devicePlatform: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  deviceName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  devicePlatform: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#94A3B8', marginTop: 2 },
   activeDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#10B981' },
 
   menuCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 16, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: '#E8ECF4', gap: 14 },
   menuContent: { flex: 1 },
-  menuLabel: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
+  menuLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
 });

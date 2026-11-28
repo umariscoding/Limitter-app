@@ -125,7 +125,7 @@ export default function AnalyticsScreen() {
           breakdown.map(item => {
             const pct = item.limitMinutes > 0 ? Math.min(100, (item.usedMinutes / item.limitMinutes) * 100) : 0;
             const progressColors: [string, string] = item.isBlocked
-              ? ['#EF4444', '#DC2626']
+              ? ['#DC2626', '#DC2626']
               : pct >= 75
                 ? ['#F59E0B', '#D97706']
                 : ['#10B981', '#059669'];
@@ -165,25 +165,25 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   backBtn: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   content: { padding: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 12 },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
   emptyCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E8ECF4' },
-  emptyText: { fontSize: 14, color: '#94A3B8', fontWeight: '500' },
+  emptyText: { fontSize: 14, color: '#94A3B8', fontFamily: "Inter_500Medium" },
   breakdownCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
   breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  appName: { fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
+  appName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#0F172A', flex: 1, marginRight: 8 },
   statusPill: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, gap: 5 },
   pillActive: { backgroundColor: '#F0FDF4' },
   pillBlocked: { backgroundColor: '#FEF2F2' },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   dotActive: { backgroundColor: '#10B981' },
-  dotBlocked: { backgroundColor: '#EF4444' },
-  statusText: { fontSize: 10, fontWeight: '700' },
+  dotBlocked: { backgroundColor: '#DC2626' },
+  statusText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
   textActive: { color: '#059669' },
   textBlocked: { color: '#DC2626' },
   progressTrack: { height: 6, backgroundColor: '#F1F5F9', borderRadius: 3, overflow: 'hidden', marginVertical: 10 },
   progressFill: { height: '100%', borderRadius: 3 },
-  metaText: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
+  metaText: { fontSize: 11, color: '#94A3B8', fontFamily: "Inter_600SemiBold" },
 });

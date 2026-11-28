@@ -98,7 +98,7 @@ export default function BuyOverridesScreen() {
 
             <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
                 <View style={s.infoCard}>
-                    <ShoppingCart size={28} color="#6366F1" />
+                    <ShoppingCart size={28} color="#10B981" />
                     <Text style={s.infoTitle}>Purchase Overrides</Text>
                     <Text style={s.infoText}>
                         Each override lets you unlock a blocked app or website once. Choose how many you want.
@@ -112,7 +112,7 @@ export default function BuyOverridesScreen() {
                         onPress={decrement}
                         disabled={count <= MIN_OVERRIDES || isProcessing}
                     >
-                        <Minus size={22} color={count <= MIN_OVERRIDES ? '#CBD5E1' : '#4338CA'} />
+                        <Minus size={22} color={count <= MIN_OVERRIDES ? '#CBD5E1' : '#047857'} />
                     </TouchableOpacity>
 
                     <TextInput
@@ -131,7 +131,7 @@ export default function BuyOverridesScreen() {
                         onPress={increment}
                         disabled={count >= MAX_OVERRIDES || isProcessing}
                     >
-                        <Plus size={22} color={count >= MAX_OVERRIDES ? '#CBD5E1' : '#4338CA'} />
+                        <Plus size={22} color={count >= MAX_OVERRIDES ? '#CBD5E1' : '#047857'} />
                     </TouchableOpacity>
                 </View>
 
@@ -194,7 +194,7 @@ const s = StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: '#F8FAFC',
     },
-    headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+    headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
     content: { padding: 16 },
     infoCard: {
         backgroundColor: '#FFFFFF',
@@ -205,9 +205,9 @@ const s = StyleSheet.create({
         borderColor: '#E2E8F0',
         marginBottom: 20,
     },
-    infoTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginTop: 10 },
+    infoTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A', marginTop: 10 },
     infoText: {
-        fontSize: 13,
+        fontSize: 13, fontFamily: "Inter_400Regular",
         color: '#64748B',
         textAlign: 'center',
         marginTop: 6,
@@ -215,7 +215,7 @@ const s = StyleSheet.create({
     },
     label: {
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: "Inter_600SemiBold",
         color: '#475569',
         marginBottom: 10,
         marginLeft: 4,
@@ -231,7 +231,7 @@ const s = StyleSheet.create({
         width: 52,
         height: 52,
         borderRadius: 16,
-        backgroundColor: '#EEF2FF',
+        backgroundColor: '#ECFDF5',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -242,9 +242,9 @@ const s = StyleSheet.create({
         borderRadius: 16,
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
-        borderColor: '#6366F1',
+        borderColor: '#10B981',
         fontSize: 24,
-        fontWeight: '800',
+        fontFamily: "Inter_700Bold",
         color: '#0F172A',
     },
     priceCard: {
@@ -261,24 +261,24 @@ const s = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 6,
     },
-    priceLabel: { fontSize: 14, color: '#64748B', fontWeight: '600' },
-    priceValue: { fontSize: 14, color: '#0F172A', fontWeight: '700' },
+    priceLabel: { fontSize: 14, color: '#64748B', fontFamily: "Inter_600SemiBold" },
+    priceValue: { fontSize: 14, color: '#0F172A', fontFamily: "Inter_600SemiBold" },
     divider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 8 },
-    totalLabel: { fontSize: 16, color: '#0F172A', fontWeight: '800' },
-    totalValue: { fontSize: 20, color: '#4338CA', fontWeight: '800' },
+    totalLabel: { fontSize: 16, color: '#0F172A', fontFamily: "Inter_600SemiBold" },
+    totalValue: { fontSize: 20, color: '#047857', fontFamily: "Inter_700Bold" },
     buyBtn: {
-        backgroundColor: '#6366F1',
+        backgroundColor: '#10B981',
         borderRadius: 16,
         paddingVertical: 16,
         alignItems: 'center',
     },
     buyBtnDisabled: { backgroundColor: '#CBD5E1' },
-    buyBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+    buyBtnText: { color: '#FFFFFF', fontSize: 15, fontFamily: "Inter_600SemiBold" },
     footnote: {
         fontSize: 11,
         color: '#94A3B8',
         textAlign: 'center',
         marginTop: 14,
-        fontWeight: '500',
+        fontFamily: "Inter_500Medium",
     },
 });

@@ -1,4 +1,6 @@
 import {
+  GoogleAuthProvider,
+  signInWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -8,9 +10,10 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { auth } from "../config/firebase";
 import axiosService from "../services/axiosService";
-import { API } from "../config/config";
+import { API, GOOGLE_WEB_CLIENT_ID } from "../config/config";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -96,6 +99,10 @@ export async function signIn(email: string, password: string) {
     throw err;
   }
 
+  return completeSignIn(credential.user, email);
+}
+
+async function completeSignIn(user: User, email: string) {
   const installationId = await getOrCreateInstallationId();
   const deviceInfo = getDeviceInfo();
 
@@ -103,7 +110,7 @@ export async function signIn(email: string, password: string) {
   try {
     accountData = await axiosService.post(API.SetupAccount, {
       email,
-      displayName: credential.user.displayName || email.split("@")[0],
+      displayName: user.displayName || email.split("@")[0],
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       device: { installationId, ...deviceInfo },
     });
@@ -120,7 +127,37 @@ export async function signIn(email: string, password: string) {
     throw setupErr;
   }
 
-  return { firebaseUser: credential.user, accountData };
+  return { firebaseUser: user, accountData };
+}
+
+// Google accounts come back already email-verified, so there is no verify-email
+// step. The same call creates the account for a new user and signs in an
+// existing one: the backend's setup-account is idempotent. Returns null when
+// the user dismisses the Google sheet.
+export async function signInWithGoogle() {
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
+  const result = await GoogleSignin.signIn();
+  if (result.type !== "success") return null;
+
+  const idToken = result.data.idToken;
+  if (!idToken) {
+    const err: any = new Error("Google did not return an ID token");
+    err.code = "auth/google-no-token";
+    throw err;
+  }
+
+  const credential = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+  const email = credential.user.email;
+  if (!email) {
+    await fbSignOut(auth);
+    const err: any = new Error("Your Google account has no email address");
+    err.code = "auth/google-no-email";
+    throw err;
+  }
+
+  return completeSignIn(credential.user, email);
 }
 
 export async function bootstrap() {

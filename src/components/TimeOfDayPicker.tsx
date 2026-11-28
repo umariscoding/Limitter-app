@@ -242,9 +242,9 @@ function SteppedField({ label, value, onIncrement, onDecrement }: SteppedFieldPr
 
 const s = StyleSheet.create({
   wrap: { width: '100%' },
-  helper: { fontSize: 12, color: '#64748B', marginBottom: 10 },
+  helper: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#64748B', marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sep: { fontSize: 22, fontWeight: '700', color: '#94A3B8', marginHorizontal: 2 },
+  sep: { fontSize: 22, fontFamily: "Inter_700Bold", color: '#94A3B8', marginHorizontal: 2 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -265,11 +265,11 @@ const s = StyleSheet.create({
   },
   stepBtnPressed: { backgroundColor: '#E2E8F0' },
   valueWrap: { minWidth: 36, alignItems: 'center' },
-  valueText: { fontSize: 18, fontWeight: '700', color: '#0F172A', lineHeight: 22 },
+  valueText: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#0F172A', lineHeight: 22 },
   fieldLabel: {
     fontSize: 9,
     color: '#94A3B8',
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -287,12 +287,12 @@ const s = StyleSheet.create({
     borderRadius: 8,
   },
   periodBtnActive: { backgroundColor: '#0F172A' },
-  periodText: { fontSize: 11, fontWeight: '700', color: '#475569' },
+  periodText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: '#475569' },
   periodTextActive: { color: '#FFFFFF' },
   preview: {
     marginTop: 12,
-    fontSize: 12,
+    fontSize: 12, fontFamily: "Inter_400Regular",
     color: '#64748B',
   },
-  previewStrong: { color: '#0F172A', fontWeight: '700' },
+  previewStrong: { color: '#0F172A', fontFamily: "Inter_700Bold" },
 });

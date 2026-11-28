@@ -35,10 +35,10 @@ const VerifyEmailScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={s.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#4338CA" />
+      <StatusBar barStyle="light-content" backgroundColor="#047857" />
       <Toast visible={showToast} message={toastMessage} onHide={() => setShowToast(false)} type={toastType} />
 
-      <LinearGradient colors={["#4338CA", "#6366F1"]} style={[s.headerGradient, { paddingTop: insets.top + 60 }]}>
+      <LinearGradient colors={["#047857", "#10B981"]} style={[s.headerGradient, { paddingTop: insets.top + 60 }]}>
         <View style={s.iconCircle}>
           <Mail size={32} color="#FFFFFF" />
         </View>
@@ -70,13 +70,13 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
   headerGradient: { alignItems: "center", paddingTop: 60, paddingBottom: 40 },
   iconCircle: { width: 72, height: 72, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
+  headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
   card: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -16, borderRadius: 24, padding: 28, alignItems: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
-  subtitle: { fontSize: 15, color: '#64748B', textAlign: 'center' },
-  email: { fontSize: 16, fontWeight: '700', color: '#6366F1', marginTop: 4, marginBottom: 20 },
-  instructions: { fontSize: 14, color: '#94A3B8', textAlign: 'center', lineHeight: 22, marginBottom: 32 },
+  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: '#64748B', textAlign: 'center' },
+  email: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: '#10B981', marginTop: 4, marginBottom: 20 },
+  instructions: { fontSize: 14, fontFamily: "Inter_400Regular", color: '#94A3B8', textAlign: 'center', lineHeight: 22, marginBottom: 32 },
   resendBtn: { padding: 8 },
-  resendText: { color: '#6366F1', fontWeight: '700', fontSize: 14 },
+  resendText: { color: '#10B981', fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
 
 export default VerifyEmailScreen;

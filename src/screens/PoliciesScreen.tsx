@@ -272,7 +272,7 @@ export default function PoliciesScreen() {
   };
 
   const getTypeColor = (type: string) => {
-    if (type === 'website') return '#6366F1';
+    if (type === 'website') return '#10B981';
     if (type === 'app') return '#10B981';
     return '#F59E0B';
   };
@@ -340,7 +340,7 @@ export default function PoliciesScreen() {
 
         <View style={s.cardActions}>
           <TouchableOpacity style={s.actionBtn} onPress={() => openEditModal(item)} activeOpacity={0.6}>
-            <Pencil size={14} color="#4F46E5" />
+            <Pencil size={14} color="#059669" />
             <Text style={s.actionEdit}>Edit</Text>
           </TouchableOpacity>
           <View style={s.actionDivider} />
@@ -355,7 +355,7 @@ export default function PoliciesScreen() {
           </TouchableOpacity>
           <View style={s.actionDivider} />
           <TouchableOpacity style={s.actionBtn} onPress={() => handleDelete(item)} activeOpacity={0.6}>
-            <Trash2 size={14} color="#EF4444" />
+            <Trash2 size={14} color="#DC2626" />
             <Text style={s.actionDelete}>Delete</Text>
           </TouchableOpacity>
         </View>
@@ -375,7 +375,7 @@ export default function PoliciesScreen() {
 
       {loading ? (
         <View style={s.center}>
-          <ActivityIndicator size="large" color="#4F46E5" />
+          <ActivityIndicator size="large" color="#059669" />
           <Text style={s.loadingText}>Loading limits...</Text>
         </View>
       ) : policies.length === 0 ? (
@@ -525,67 +525,67 @@ export default function PoliciesScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F8FAFC' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', backgroundColor: '#FFFFFF' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  headerSub: { fontSize: 13, color: '#94A3B8', marginTop: 2 },
+  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: '#0F172A' },
+  headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#94A3B8', marginTop: 2 },
   headerBtn: { width: 42, height: 42, borderRadius: 12, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, marginHorizontal: 16, marginBottom: 12, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
   cardTop: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 12 },
   iconBadge: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   cardInfo: { flex: 1, marginRight: 8 },
-  cardName: { fontSize: 15, fontWeight: '700', color: '#1E293B' },
+  cardName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: '#1E293B' },
   cardMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  cardMetaText: { fontSize: 12, color: '#94A3B8', marginLeft: 4, textTransform: 'capitalize' },
+  cardMetaText: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#94A3B8', marginLeft: 4, textTransform: 'capitalize' },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100 },
   statusActive: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
   statusInactive: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   statusBlocked: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' },
-  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  statusText: { fontSize: 10, fontFamily: "Inter_600SemiBold", letterSpacing: 0.5 },
   statusActiveText: { color: '#059669' },
   statusInactiveText: { color: '#64748B' },
   statusBlockedText: { color: '#DC2626' },
   progressSection: { paddingHorizontal: 16, paddingBottom: 12 },
   progressLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressLabel: { fontSize: 12, fontWeight: '600', color: '#64748B' },
+  progressLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: '#64748B' },
   progressTrack: { height: 6, backgroundColor: '#F1F5F9', borderRadius: 100, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 100 },
   progressFillActive: { backgroundColor: '#10B981' },
   progressFillInactive: { backgroundColor: '#94A3B8' },
-  progressFillBlocked: { backgroundColor: '#EF4444' },
+  progressFillBlocked: { backgroundColor: '#DC2626' },
   cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   actionDivider: { width: 1, backgroundColor: '#F1F5F9' },
-  actionEdit: { fontSize: 13, fontWeight: '600', color: '#4F46E5', marginLeft: 6 },
-  actionDelete: { fontSize: 13, fontWeight: '600', color: '#EF4444', marginLeft: 6 },
+  actionEdit: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#059669', marginLeft: 6 },
+  actionDelete: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#DC2626', marginLeft: 6 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText: { fontSize: 13, color: '#94A3B8', marginTop: 12 },
+  loadingText: { fontSize: 13, fontFamily: "Inter_400Regular", color: '#94A3B8', marginTop: 12 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   emptyIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#475569', textAlign: 'center' },
-  emptySub: { fontSize: 14, color: '#94A3B8', textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: '#475569', textAlign: 'center' },
+  emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", color: '#94A3B8', textAlign: 'center', marginTop: 8, lineHeight: 20 },
   emptyCta: { marginTop: 24, backgroundColor: '#10B981', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 100 },
-  emptyCtaText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
+  emptyCtaText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#FFF' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
   modalSheet: { backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
   modalHandle: { width: 40, height: 4, backgroundColor: '#E2E8F0', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  modalTitle: { fontSize: 20, fontWeight: '900', color: '#0F172A' },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: '#0F172A' },
   modalClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   modalInfo: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginBottom: 20 },
   iconBadgeSm: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  modalInfoName: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
-  modalInfoMeta: { fontSize: 12, color: '#94A3B8', marginTop: 2, textTransform: 'capitalize' },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: '#475569', marginBottom: 6 },
-  fieldInput: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: '#0F172A', backgroundColor: '#FFF', marginBottom: 16 },
+  modalInfoName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#1E293B' },
+  modalInfoMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#94A3B8', marginTop: 2, textTransform: 'capitalize' },
+  fieldLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#475569', marginBottom: 6 },
+  fieldInput: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, fontFamily: "Inter_400Regular", color: '#0F172A', backgroundColor: '#FFF', marginBottom: 16 },
   warningBox: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#FFFBEB', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#FDE68A' },
-  warningText: { fontSize: 12, color: '#92400E', marginLeft: 8, flex: 1, lineHeight: 16 },
+  warningText: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#92400E', marginLeft: 8, flex: 1, lineHeight: 16 },
   errorBox: { backgroundColor: '#FEF2F2', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#FECACA' },
-  errorText: { fontSize: 12, color: '#DC2626' },
+  errorText: { fontSize: 12, fontFamily: "Inter_400Regular", color: '#DC2626' },
   modalActions: { flexDirection: 'row', gap: 12, marginTop: 8 },
   modalCancel: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#F1F5F9', alignItems: 'center' },
-  modalCancelText: { fontSize: 14, fontWeight: '700', color: '#64748B' },
-  modalSave: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#4F46E5', alignItems: 'center' },
-  modalSaveText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
+  modalCancelText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#64748B' },
+  modalSave: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center' },
+  modalSaveText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: '#FFF' },
   modalLockBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#0F172A', alignItems: 'center' },
-  actionLock: { fontSize: 13, fontWeight: '600', color: '#0F172A', marginLeft: 6 },
+  actionLock: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: '#0F172A', marginLeft: 6 },
   actionLockDisabled: { color: '#CBD5E1' },
 });

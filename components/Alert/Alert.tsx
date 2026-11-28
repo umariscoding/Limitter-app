@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   icon: {
-    fontSize: 18,
+    fontSize: 18, fontFamily: "Inter_400Regular",
     marginRight: 12,
     marginTop: 2,
   },
@@ -45,11 +45,11 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     marginBottom: 4,
   },
   message: {
-    fontSize: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular",
     lineHeight: 20,
     opacity: 0.9,
   },

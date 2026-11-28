@@ -164,34 +164,34 @@ const s = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: "Inter_700Bold",
     color: '#0F172A',
   },
   refreshBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#ECFDF5',
   },
   refreshText: {
-    color: '#4338CA',
-    fontWeight: '700',
+    color: '#047857',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 12,
   },
   loadingText: {
     marginTop: 8,
     color: '#64748B',
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
   },
   errorText: {
     color: '#B91C1C',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: "Inter_600SemiBold",
     marginBottom: 10,
   },
   scaleHint: {
     fontSize: 10,
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     color: '#CBD5E1',
     textAlign: 'right',
     marginBottom: 6,
@@ -209,13 +209,13 @@ const s = StyleSheet.create({
   },
   barValue: {
     fontSize: 9,
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     color: '#94A3B8',
     marginBottom: 4,
   },
   barValueToday: {
-    color: '#4338CA',
-    fontWeight: '800',
+    color: '#047857',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 10,
   },
   barTrack: {
@@ -228,17 +228,17 @@ const s = StyleSheet.create({
   },
   barTrackToday: {
     borderWidth: 1.5,
-    borderColor: '#6366F1',
+    borderColor: '#10B981',
   },
   barFill: {
     width: '100%',
     borderRadius: 8,
   },
   barFillNormal: {
-    backgroundColor: '#C7D2FE',
+    backgroundColor: '#A7F3D0',
   },
   barFillToday: {
-    backgroundColor: '#6366F1',
+    backgroundColor: '#10B981',
   },
   barFillEmpty: {
     backgroundColor: '#E2E8F0',
@@ -246,12 +246,12 @@ const s = StyleSheet.create({
   dayLabel: {
     marginTop: 6,
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     color: '#94A3B8',
   },
   dayLabelToday: {
-    color: '#4338CA',
-    fontWeight: '800',
+    color: '#047857',
+    fontFamily: "Inter_700Bold",
   },
 });
 

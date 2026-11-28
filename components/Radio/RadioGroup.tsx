@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   radioError: {
-    borderColor: '#EF4444',
+    borderColor: '#DC2626',
   },
   radioInnerCircle: {
     width: 8,
@@ -103,20 +103,20 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: "Inter_600SemiBold",
     color: '#0F172A',
   },
   labelChecked: {
     color: '#0F172A',
   },
   description: {
-    fontSize: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular",
     color: '#64748B',
     marginTop: 2,
   },
   errorText: {
     marginTop: 6,
-    fontSize: 12,
-    color: '#ef4444',
+    fontSize: 12, fontFamily: "Inter_400Regular",
+    color: '#DC2626',
   },
 });
