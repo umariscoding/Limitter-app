@@ -105,7 +105,7 @@ function stepCopy(step: PermissionStep): { title: string; message: string } {
       title: 'Usage Access Required',
       message:
         ANDROID_APP_LABEL + ' needs usage access to track your app screen time.\n\n' +
-        'On the next screen, find "' + ANDROID_APP_LABEL + '" and turn it ON.',
+        'On the next screen, turn the switch on. If you see a list of apps, pick ' + ANDROID_APP_LABEL + ' first.',
     };
   }
   if (step === 'overlay') {
@@ -113,7 +113,7 @@ function stepCopy(step: PermissionStep): { title: string; message: string } {
       title: 'Overlay Permission Required',
       message:
         ANDROID_APP_LABEL + ' needs this to show a block screen when your time limit is reached.\n\n' +
-        'On the next screen, find "' + ANDROID_APP_LABEL + '" and allow it.',
+        'On the next screen, turn the switch on. If you see a list of apps, pick ' + ANDROID_APP_LABEL + ' first.',
     };
   }
   return {
