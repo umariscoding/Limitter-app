@@ -1,14 +1,14 @@
 import React, { useRef, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Platform } from 'react-native';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import { useUsageContext } from '../context/UsageContext';
 import { getWeeklyUsageAPI } from '../services/usageService';
 import { useUser } from '../context/UserContext';
 import { WeeklyUsageGraph } from '../components/WeeklyUsageGraph';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
+import { colors, font } from '../theme';
 
 export default function UsageScreen() {
   const navigation = useNavigation<any>();
@@ -54,16 +54,15 @@ export default function UsageScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color="#0F172A" />
-        <Text style={styles.headerTitle}>Usage</Text>
-        <View style={{ width: 32 }} />
+        <BackButton />
+        <Text style={styles.pageTitle}>Usage</Text>
       </View>
 
       <View style={styles.content}>
         <WeeklyUsageGraph
-          title="My Activity - 7 Day Usage"
+          title="Last 7 days"
           data={graphData}
           todayIndex={todayIndex}
           isLoading={isLoadingWeekly}
@@ -77,34 +76,8 @@ export default function UsageScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
-  },
-  rightSpace: {
-    width: 40,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  content: {
-    padding: 16,
-  },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, minHeight: 56 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+  content: { paddingHorizontal: 20, paddingTop: 8 },
 });

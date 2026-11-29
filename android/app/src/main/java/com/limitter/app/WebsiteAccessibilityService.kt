@@ -41,6 +41,14 @@ class WebsiteAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        try {
+            handleEvent(event)
+        } catch (e: Exception) {
+            Log.e(TAG, "onAccessibilityEvent failed", e)
+        }
+    }
+
+    private fun handleEvent(event: AccessibilityEvent?) {
         if (event == null) return
 
         val pkg = event.packageName?.toString() ?: return
@@ -93,7 +101,7 @@ class WebsiteAccessibilityService : AccessibilityService() {
             try {
                 val nodes = root.findAccessibilityNodeInfosByViewId(viewId)
                 if (nodes.isNullOrEmpty()) continue
-                val text = nodes[0].text?.toString()
+                val text = nodes[0]?.text?.toString()
                 nodes.forEach { try { it.recycle() } catch (_: Exception) {} }
                 if (!text.isNullOrBlank()) return text
             } catch (_: Exception) {

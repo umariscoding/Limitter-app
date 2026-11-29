@@ -13,16 +13,17 @@ export interface InstalledAppLike {
 }
 
 export function filterInstalledApps(apps: InstalledAppLike[], query: string): InstalledAppLike[] {
+  if (!Array.isArray(apps)) return [];
   if (!query) return apps.slice(0, 30);
   const q = query.toLowerCase();
   return apps
-    .filter(app => app.appName.toLowerCase().includes(q) || app.packageName.toLowerCase().includes(q))
+    .filter(app => String(app?.appName || '').toLowerCase().includes(q) || String(app?.packageName || '').toLowerCase().includes(q))
     .slice(0, 30);
 }
 
 export function formatTotalUsageFromLimits(limits: Array<{ time_used_minutes?: number; used_minutes?: number }>): string {
-  const totalMinutes = limits.reduce((sum, item) => {
-    return sum + Math.max(0, Number(item?.time_used_minutes ?? item?.used_minutes ?? 0));
+  const totalMinutes = (Array.isArray(limits) ? limits : []).reduce((sum, item) => {
+    return sum + (Math.max(0, Number(item?.time_used_minutes ?? item?.used_minutes ?? 0)) || 0);
   }, 0);
   const hours = Math.floor(totalMinutes / 60);
   const mins = Math.round(totalMinutes % 60);
@@ -83,7 +84,9 @@ export function clockTargetTimestampMs(clockHour: string, clockMinute: string, c
 }
 
 export async function hydratePoliciesForUi(policiesResult: any): Promise<UIPolicy[]> {
-  const rows = Array.isArray(policiesResult) ? policiesResult : [];
+  const rows = (Array.isArray(policiesResult) ? policiesResult : []).filter(
+    (r: any) => r && typeof r === 'object',
+  );
   const mapped = rows.map(mapPolicyToUI);
   const sorted = [...mapped].sort((a, b) => b.created_at - a.created_at);
   const normalized = sorted.map(normalizeUiPolicy);

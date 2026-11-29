@@ -17,10 +17,13 @@ import {
   BarChart2,
   Settings as SettingsIcon,
   FileText,
+  Zap,
+  Smartphone,
   X,
 } from 'lucide-react-native';
+import { colors, font, radius } from '../theme';
 
-type ActiveTab = 'home' | 'limits' | 'analytics' | 'settings' | 'overrides';
+type ActiveTab = 'home' | 'limits' | 'analytics' | 'settings' | 'overrides' | 'plans' | 'devices';
 
 interface SideDrawerProps {
   visible: boolean;
@@ -36,14 +39,18 @@ const TABS: Array<{ key: ActiveTab; label: string; screen: string }> = [
   { key: 'analytics', label: 'Analytics', screen: 'AnalyticsScreen' },
   { key: 'settings', label: 'Settings', screen: 'SettingsScreen' },
   { key: 'overrides', label: 'Overrides', screen: 'OverrideLogsScreen' },
+  { key: 'plans', label: 'Plans', screen: 'SubscriptionPlansScreen' },
+  { key: 'devices', label: 'Devices', screen: 'ControlPlansScreen' },
 ];
 
 const TAB_ICONS: Record<ActiveTab, (color: string, size: number) => React.ReactNode> = {
-  home: (color, size) => <Home size={size} color={color} />,
-  limits: (color, size) => <Shield size={size} color={color} />,
-  analytics: (color, size) => <BarChart2 size={size} color={color} />,
-  settings: (color, size) => <SettingsIcon size={size} color={color} />,
-  overrides: (color, size) => <FileText size={size} color={color} />,
+  home: (color, size) => <Home size={size} color={color} strokeWidth={1.5} />,
+  limits: (color, size) => <Shield size={size} color={color} strokeWidth={1.5} />,
+  analytics: (color, size) => <BarChart2 size={size} color={color} strokeWidth={1.5} />,
+  settings: (color, size) => <SettingsIcon size={size} color={color} strokeWidth={1.5} />,
+  overrides: (color, size) => <FileText size={size} color={color} strokeWidth={1.5} />,
+  plans: (color, size) => <Zap size={size} color={color} strokeWidth={1.5} />,
+  devices: (color, size) => <Smartphone size={size} color={color} strokeWidth={1.5} />,
 };
 
 export default function SideDrawer({ visible, active, onClose }: SideDrawerProps) {
@@ -86,7 +93,13 @@ export default function SideDrawer({ visible, active, onClose }: SideDrawerProps
 
   const handleNav = (screen: string) => {
     onClose();
-    setTimeout(() => navigation.navigate(screen), 150);
+    setTimeout(() => {
+      try {
+        navigation.navigate(screen);
+      } catch (err) {
+        console.warn('[SideDrawer] navigation failed:', err);
+      }
+    }, 150);
   };
 
   return (
@@ -108,8 +121,8 @@ export default function SideDrawer({ visible, active, onClose }: SideDrawerProps
       >
         <View style={styles.header}>
           <Text style={styles.brandText}>Limitter</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <X size={22} color="#64748B" />
+          <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
+            <X size={18} color={colors.textSecondary} strokeWidth={1.5} />
           </TouchableOpacity>
         </View>
 
@@ -123,7 +136,9 @@ export default function SideDrawer({ visible, active, onClose }: SideDrawerProps
                 onPress={() => handleNav(tab.screen)}
                 activeOpacity={0.7}
               >
-                {TAB_ICONS[tab.key](isActive ? '#059669' : '#334155', 22)}
+                <View style={styles.iconCol}>
+                  {TAB_ICONS[tab.key](isActive ? colors.accent : colors.textSecondary, 18)}
+                </View>
                 <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>
                   {tab.label}
                 </Text>
@@ -139,24 +154,26 @@ export default function SideDrawer({ visible, active, onClose }: SideDrawerProps
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: colors.overlay,
   },
   drawer: {
     position: 'absolute',
     top: 0,
     left: 0,
     bottom: 0,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
+    backgroundColor: colors.card,
+    borderRightWidth: 1,
+    borderRightColor: colors.hairline,
+    paddingHorizontal: 16,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
         shadowOffset: { width: 2, height: 0 },
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.08,
         shadowRadius: 12,
       },
       android: {
-        elevation: 16,
+        elevation: 8,
       },
     }),
   },
@@ -164,15 +181,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 32,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    marginBottom: 16,
+    paddingLeft: 12,
+  },
+  closeBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   brandText: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#059669',
+    fontSize: 17,
+    lineHeight: 24,
+    fontFamily: font.medium,
+    color: colors.text,
   },
   navList: {
     gap: 4,
@@ -180,21 +202,26 @@ const styles = StyleSheet.create({
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
+    minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: radius.md,
   },
   navItemActive: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: colors.accentSoft,
+  },
+  iconCol: {
+    width: 24,
+    marginRight: 12,
+    alignItems: 'flex-start',
   },
   navLabel: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#334155',
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: font.regular,
+    color: colors.text,
   },
   navLabelActive: {
-    color: '#059669',
-    fontWeight: '600',
+    color: colors.accent,
+    fontFamily: font.medium,
   },
 });

@@ -1,8 +1,14 @@
 import React from "react";
+import { colors, font, radius } from "./src/theme";
+import ErrorBoundary from "./src/components/ErrorBoundary";
+import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from "@expo-google-fonts/geist";
+import { GeistMono_400Regular, GeistMono_500Medium } from "@expo-google-fonts/geist-mono";
+import SplashView from "./src/components/SplashView";
 import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NavigationContainer,
+  DefaultTheme,
   createNavigationContainerRef,
 } from "@react-navigation/native";
 import MainNavigator from "./src/navigation/MainNavigator";
@@ -277,7 +283,7 @@ function AppInner(): React.JSX.Element {
   if (bootstrapError) {
     return (
       <View style={errorStyles.container}>
-        <Text style={errorStyles.title}>Connection Error</Text>
+        <Text style={errorStyles.title}>Can't connect</Text>
         <Text style={errorStyles.message}>{bootstrapError}</Text>
         <TouchableOpacity
           style={[errorStyles.retryBtn, retrying && { opacity: 0.6 }]}
@@ -289,7 +295,7 @@ function AppInner(): React.JSX.Element {
           }}
         >
           {retrying ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.onAccent} />
           ) : (
             <Text style={errorStyles.retryText}>Retry</Text>
           )}
@@ -299,11 +305,7 @@ function AppInner(): React.JSX.Element {
   }
 
   if (accountId && (termsChecking || termsAccountId !== accountId)) {
-    return (
-      <View style={gateStyles.loading}>
-        <ActivityIndicator size="large" color="#10B981" />
-      </View>
-    );
+    return <SplashView />;
   }
 
   if (accountId && !termsAccepted) {
@@ -317,6 +319,7 @@ function AppInner(): React.JSX.Element {
 
   return (
     <NavigationContainer
+      theme={navTheme}
       ref={navigationRef}
       onReady={() => {
         if (pendingOverrideRef.current) {
@@ -331,8 +334,19 @@ function AppInner(): React.JSX.Element {
   );
 }
 
-function App(): React.JSX.Element {
+// Edge-to-edge draws content under the status bar. One page-colored strip on top keeps
+// scrolled content from showing through the clock and icons on every screen.
+function StatusBarBackdrop() {
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.bg, zIndex: 100 }} />;
+}
+
+function App(): React.JSX.Element | null {
+  const [fontsLoaded, fontError] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_400Regular, GeistMono_500Medium });
+  // If a font fails to load, fall back to system fonts instead of a permanent blank screen.
+  if (!fontsLoaded && !fontError) return null;
   return (
+    <ErrorBoundary>
     <SafeAreaProvider>
       <AppAlertProvider>
         <UserContextProvider>
@@ -343,20 +357,24 @@ function App(): React.JSX.Element {
           </UsageContextProvider>
         </UserContextProvider>
       </AppAlertProvider>
+      <StatusBarBackdrop />
     </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 
+const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.hairline } };
+
 const errorStyles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#FFFFFF' },
-  title: { fontSize: 22, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  message: { fontSize: 15, color: '#64748B', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
-  retryBtn: { backgroundColor: '#4F46E5', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
-  retryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: colors.bg },
+  title: { fontSize: 20, lineHeight: 26, fontFamily: font.semibold, color: colors.text, marginBottom: 8 },
+  message: { fontSize: 15, fontFamily: font.regular, color: colors.textSecondary, textAlign: 'center', marginBottom: 24, lineHeight: 22 },
+  retryBtn: { backgroundColor: colors.accent, paddingHorizontal: 24, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  retryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
 });
 
 const gateStyles = StyleSheet.create({
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg },
 });
 
 export default App;

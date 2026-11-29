@@ -105,7 +105,7 @@ function stepCopy(step: PermissionStep): { title: string; message: string } {
       title: 'Usage Access Required',
       message:
         ANDROID_APP_LABEL + ' needs usage access to track your app screen time.\n\n' +
-        'On the next screen, find "' + ANDROID_APP_LABEL + '" and turn it ON.',
+        'On the next screen, turn the switch on. If you see a list of apps, pick ' + ANDROID_APP_LABEL + ' first.',
     };
   }
   if (step === 'overlay') {
@@ -113,7 +113,7 @@ function stepCopy(step: PermissionStep): { title: string; message: string } {
       title: 'Overlay Permission Required',
       message:
         ANDROID_APP_LABEL + ' needs this to show a block screen when your time limit is reached.\n\n' +
-        'On the next screen, find "' + ANDROID_APP_LABEL + '" and allow it.',
+        'On the next screen, turn the switch on. If you see a list of apps, pick ' + ANDROID_APP_LABEL + ' first.',
     };
   }
   return {
@@ -215,7 +215,7 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
     await new Promise<void>((resolve) => {
       showAlert(
         "Let's set up " + ANDROID_APP_LABEL,
-        "We need a few permissions to get your limits working. We'll walk you through each one — just tap Allow on the screens that follow.",
+        "We need a few permissions to get your limits working. We'll walk you through each one. Tap Allow on the screens that follow.",
         [{ text: "Get started", onPress: resolve }],
       );
     });
@@ -226,7 +226,8 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
     if (!step) return status;
 
     attempts[step] += 1;
-    if (attempts[step] > MAX_STEP_ATTEMPTS) {
+    const maxAttempts = step === "usage" || step === "overlay" ? MAX_STEP_ATTEMPTS + 1 : MAX_STEP_ATTEMPTS;
+    if (attempts[step] > maxAttempts) {
       // Already sent the user to settings for this permission more than
       // once and it still isn't reading as granted — stop re-prompting so
       // they aren't stuck unable to use the app. The real status (still
@@ -261,7 +262,25 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
       continue;
     }
 
-    await promptStep(step);
+    if (attempts[step] === 3 && (step === "usage" || step === "overlay")) {
+      // Third visit: the switch is probably locked. Apps installed outside Google
+      // Play (a downloaded APK or a tester link) get "App was denied access" until
+      // restricted settings are allowed from the app's info page.
+      await new Promise<void>((resolve) => {
+        showAlert(
+          "Can't turn it on?",
+          "If Android says \"App was denied access\", it has locked this switch for apps installed outside Google Play.\n\n" +
+            "Tap Open app info, then the three dots at the top right, then Allow restricted settings. " +
+            "Come back and we'll try again.",
+          [{ text: "Open app info", onPress: resolve }],
+        );
+      });
+      const infoWaiter = waitForNextForeground();
+      await openApplicationDetailsSettings();
+      await infoWaiter;
+    } else {
+      await promptStep(step);
+    }
 
     const waiter = waitForNextForeground();
     await openStepSettings(step);

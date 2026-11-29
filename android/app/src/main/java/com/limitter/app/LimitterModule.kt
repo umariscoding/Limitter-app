@@ -13,6 +13,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.ReadableType
 import com.facebook.react.bridge.WritableNativeArray
 import com.facebook.react.bridge.WritableNativeMap
 
@@ -20,6 +21,27 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
 
     override fun getName(): String = "LimitterModule"
+
+    /**
+     * Null-safe string read: ReadableMap.getString throws if the JS value is a number (or any
+     * other non-string type), which previously rejected the whole command.
+     */
+    private fun ReadableMap.safeString(key: String): String? {
+        return try {
+            if (!hasKey(key) || isNull(key)) return null
+            when (getType(key)) {
+                ReadableType.String -> getString(key)
+                ReadableType.Number -> {
+                    val d = getDouble(key)
+                    if (d == Math.floor(d) && !d.isInfinite()) d.toLong().toString() else d.toString()
+                }
+                ReadableType.Boolean -> getBoolean(key).toString()
+                else -> null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     @ReactMethod
     fun checkPermissions(promise: Promise) {
@@ -47,18 +69,46 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    // Tries each intent in order and stops at the first that opens. Settings
+    // screens differ by Android version and phone maker, so every direct
+    // (per-app) attempt falls back to the general screen rather than failing.
+    private fun startFirst(promise: Promise, vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                reactContext.startActivity(intent)
+                promise.resolve(null)
+                return
+            } catch (e: Exception) {
+                Log.w("LimitterModule", "Settings intent ${intent.action} failed: ${e.message}")
+            }
+        }
+        openSystemSettings(Settings.ACTION_SETTINGS, null, promise)
+    }
+
     @ReactMethod
     fun openUsageAccessSettings(promise: Promise) {
-        try {
-            openSystemSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, null, promise)
-        } catch (e: Exception) {
-            openSystemSettings(Settings.ACTION_SETTINGS, null, promise)
-        }
+        // With the package in the data URI, Settings opens Limitter's own
+        // "App usage data" page (one switch) instead of the list of all apps.
+        val pkg = Uri.parse("package:${reactContext.packageName}")
+        startFirst(
+            promise,
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkg),
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+        )
     }
 
     @ReactMethod
     fun openOverlaySettings(promise: Promise) {
-        openSystemSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${reactContext.packageName}"), promise)
+        // Android 11 and later ignore the package here and always show the full
+        // app list (the per-app overlay action is reserved for system apps and
+        // throws a SecurityException for us), so the user picks Limitter there.
+        val pkg = Uri.parse("package:${reactContext.packageName}")
+        startFirst(
+            promise,
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+        )
     }
 
     @ReactMethod
@@ -72,8 +122,12 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
-    fun sendCommand(command: String, params: ReadableMap, promise: Promise) {
+    fun sendCommand(command: String, params: ReadableMap?, promise: Promise) {
         try {
+            if (params == null) {
+                promise.resolve("OK")
+                return
+            }
             if (!PermissionChecker.hasUsageStats(reactContext)) {
                 promise.resolve("PERMISSION_USAGE_REQUIRED")
                 return
@@ -94,10 +148,10 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                     for (i in 0 until appsArray.size()) {
                         val app = appsArray.getMap(i) ?: continue
                         val obj = JSONObject()
-                        obj.put("package", app.getString("package") ?: "")
-                        obj.put("appName", app.getString("appName") ?: "")
-                        obj.put("duration", app.getString("duration") ?: "0")
-                        obj.put("usedSeconds", app.getString("usedSeconds") ?: "0")
+                        obj.put("package", app.safeString("package") ?: "")
+                        obj.put("appName", app.safeString("appName") ?: "")
+                        obj.put("duration", app.safeString("duration") ?: "0")
+                        obj.put("usedSeconds", app.safeString("usedSeconds") ?: "0")
                         jsonArray.put(obj)
                     }
 
@@ -118,9 +172,9 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                     for (i in 0 until websitesArray.size()) {
                         val site = websitesArray.getMap(i) ?: continue
                         val obj = JSONObject()
-                        obj.put("domain", site.getString("domain") ?: "")
-                        obj.put("duration", site.getString("duration") ?: "0")
-                        obj.put("usedSeconds", site.getString("usedSeconds") ?: "0")
+                        obj.put("domain", site.safeString("domain") ?: "")
+                        obj.put("duration", site.safeString("duration") ?: "0")
+                        obj.put("usedSeconds", site.safeString("usedSeconds") ?: "0")
                         jsonArray.put(obj)
                     }
 
@@ -132,7 +186,7 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                     promise.resolve("OK")
                 }
                 "BLOCK_APP" -> {
-                    val pkg = params.getString("package") ?: ""
+                    val pkg = params.safeString("package") ?: ""
                     if (pkg.isNotEmpty()) {
                         TimerStateManager.markBlocked(pkg)
                         // Also flip timer.status to "blocked" so the poll loop catches it.
@@ -150,7 +204,7 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                     promise.resolve("OK")
                 }
                 "UNBLOCK_APP" -> {
-                    val pkg = params.getString("package") ?: ""
+                    val pkg = params.safeString("package") ?: ""
                     if (pkg.isNotEmpty()) {
                         TimerStateManager.blockedPackages.remove(pkg)
                         val timer = TimerStateManager.activeTimers[pkg]
@@ -168,8 +222,17 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                 "STOP" -> {
                     val intent = Intent(reactContext, LimitterForegroundService::class.java).apply {
                         action = LimitterForegroundService.ACTION_STOP
+                        putExtra(LimitterForegroundService.EXTRA_KEEP_BLOCKED, params.safeString("keepBlocked") == "true")
                     }
-                    reactContext.startService(intent)
+                    try {
+                        reactContext.startService(intent)
+                    } catch (e: Exception) {
+                        // IllegalStateException when the app is in the background: the service is
+                        // not running anyway, so just clear the in-memory/persisted state.
+                        Log.w("LimitterModule", "STOP startService failed, clearing state directly", e)
+                        if (params.safeString("keepBlocked") == "true") TimerStateManager.clearUnblocked() else TimerStateManager.clearAll()
+                        TimerStateManager.persistToPrefs(reactContext)
+                    }
                     promise.resolve("OK")
                 }
                 else -> promise.resolve("OK")
@@ -206,8 +269,8 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                 val durationSeconds = ((target.timeInMillis - now.timeInMillis) / 1000).toInt()
 
                 val obj = JSONObject()
-                obj.put("package", app.getString("package") ?: "")
-                obj.put("appName", app.getString("appName") ?: "")
+                obj.put("package", app.safeString("package") ?: "")
+                obj.put("appName", app.safeString("appName") ?: "")
                 obj.put("duration", durationSeconds.toString())
                 obj.put("clockHour", hour)
                 obj.put("clockMinute", minute)
@@ -242,7 +305,7 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                 return
             }
 
-            val websiteUrl = params.getString("websiteUrl") ?: ""
+            val websiteUrl = params.safeString("websiteUrl") ?: ""
             val domain = WebsiteDomainMatcher.extractDomain(websiteUrl)
             if (domain.isNullOrEmpty()) {
                 promise.resolve("INVALID_URL")
@@ -329,10 +392,16 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
 
     @ReactMethod
     fun getWebsiteBlockerStatus(promise: Promise) {
-        val map = WritableNativeMap()
-        map.putBoolean("overlayEnabled", PermissionChecker.hasOverlay(reactContext))
-        map.putBoolean("accessibilityEnabled", PermissionChecker.hasAccessibility(reactContext))
-        map.putBoolean("ready", PermissionChecker.hasOverlay(reactContext) && PermissionChecker.hasAccessibility(reactContext))
-        promise.resolve(map)
+        try {
+            val overlay = PermissionChecker.hasOverlay(reactContext)
+            val accessibility = PermissionChecker.hasAccessibility(reactContext)
+            val map = WritableNativeMap()
+            map.putBoolean("overlayEnabled", overlay)
+            map.putBoolean("accessibilityEnabled", accessibility)
+            map.putBoolean("ready", overlay && accessibility)
+            promise.resolve(map)
+        } catch (e: Exception) {
+            promise.reject("WEBSITE_BLOCKER_STATUS_ERROR", e.message, e)
+        }
     }
 }

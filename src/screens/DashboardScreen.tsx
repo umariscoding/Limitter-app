@@ -8,10 +8,10 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  Vibration,
   Modal,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   Plus as PlusIcon,
@@ -22,7 +22,6 @@ import {
   Smartphone,
   Zap,
   ChevronRight,
-  RefreshCcw,
 } from 'lucide-react-native';
 import { preloadInstalledApps } from '../services/appListService';
 import NoOverridesModal from '../components/NoOverridesModal';
@@ -35,6 +34,12 @@ import { useDeviceResolver } from '../hooks/useDeviceResolver';
 import { useCreateLimit } from '../hooks/useCreateLimit';
 import { useUsageReporter } from '../hooks/useUsageReporter';
 import { updateBlockedApps } from '../services/appBlockerService';
+import TimerDial from '../components/TimerDial';
+import { formatUsageTime, friendlyName } from '../utils/policyMapper';
+import { formatHHMMtoAMPM } from '../utils/timeWindow';
+import { useDayStart } from '../hooks/useDayStart';
+import { getOverrideBalanceAPI } from '../services/overrideService';
+import DayStartSheet from '../components/DayStartSheet';
 import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
 import { useLockStateSync } from '../hooks/useLockStateSync';
@@ -53,13 +58,28 @@ import { cleanupStaleMarkers } from '../services/lockPolicyNow';
 import AccessibilityDisclosureScreen from './AccessibilityDisclosureScreen';
 import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from '../components/AppAlert';
+import { colors, font, radius, tabular } from '../theme';
+
+const HOME_LIMITS = 3;
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user, setAccountData, clearUser } = useUser();
-  const { policies: limits, isLoading: loading, setPolicies: setLimits, setIsLoading: setLoading } = usePolicyContext();
+  const { policies: limits, isLoading, lastFetchedAt, setPolicies: setLimits, setIsLoading: setLoading } = usePolicyContext();
+  // The policy context outlives a sign out, so after signing in again it can still say
+  // "not loading" with an empty list, which showed the "No limits yet" screen for a moment.
+  // Treat the screen as loading until a fetch has finished since it opened (or 8s pass,
+  // so being offline never leaves a spinner forever).
+  const openedAtRef = React.useRef(Date.now());
+  const [loadGaveUp, setLoadGaveUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLoadGaveUp(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  const loadedThisSession = lastFetchedAt >= openedAtRef.current || loadGaveUp;
+  const loading = isLoading || !loadedThisSession;
   const { fetchPolicies } = usePolicyFetcher();
   const { deviceId } = useDeviceResolver(user?.uid, clearUser);
 
@@ -69,7 +89,6 @@ export default function DashboardScreen() {
   const [showToast, setShowToast] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [planLimits, setPlanLimits] = useState<PlanLimits | null>(null);
-  const [visibleCount, setVisibleCount] = useState(10);
   const justOverriddenPackageRef = React.useRef<string | null>(null);
   const fetchInProgressRef = React.useRef(false);
   //new 
@@ -106,7 +125,9 @@ export default function DashboardScreen() {
   );
 
   useEffect(() => {
-    requestRequiredPermissions();
+    requestRequiredPermissions().catch(err =>
+      console.error('[DashboardScreen] requestRequiredPermissions failed:', err),
+    );
     cleanupStaleMarkers().catch(err =>
       console.error('[DashboardScreen] cleanupStaleMarkers failed:', err),
     );
@@ -132,6 +153,8 @@ export default function DashboardScreen() {
       const policiesPromise = fetchPolicies();
       const planPromise = getPlanLimits(true).then(data => setPlanLimits(data)).catch(() => {});
       await Promise.all([policiesPromise, planPromise]);
+    } catch (err) {
+      console.error('[DashboardScreen] fetchLimits failed:', err);
     } finally {
       fetchInProgressRef.current = false;
       setRefreshing(false);
@@ -163,6 +186,36 @@ export default function DashboardScreen() {
 
   const blockedCount = limits.filter(l => l.is_blocked).length;
 
+  const { dayStart } = useDayStart();
+  const [showDayStart, setShowDayStart] = useState(false);
+  const isFreePlan = formatPlanName(user?.plan) === 'Free';
+
+
+  // Today across all active limits, drawn on the dial. Mirrors PolicyCard: a manual
+  // lock shows the frozen snapshot, a quota block counts as fully spent.
+  const { dayUsed, dayTotal, dayFraction, dayState } = React.useMemo(() => {
+    let used = 0;
+    let total = 0;
+    let quotaBlocked = false;
+    let manualLocked = false;
+    for (const l of activeLimits) {
+      const max = Number(l.max_time_minutes) || 0;
+      total += max;
+      if (l.is_manual_locked) {
+        manualLocked = true;
+        used += Math.min((Number(l.manual_lock_snapshot_seconds) || 0) / 60, max);
+      } else if (l.is_blocked || (max > 0 && Number(l.time_used_minutes) >= max)) {
+        quotaBlocked = true;
+        used += max;
+      } else {
+        used += Math.min(Number(l.time_used_minutes) || 0, max);
+      }
+    }
+    const fraction = total > 0 ? used / total : 0;
+    const state: 'ok' | 'warn' | 'blocked' = quotaBlocked ? 'blocked' : manualLocked || fraction >= 0.75 ? 'warn' : 'ok';
+    return { dayUsed: used, dayTotal: total, dayFraction: fraction, dayState: state };
+  }, [activeLimits]);
+
   const focusHandlerRef = React.useRef(() => { });
   focusHandlerRef.current = () => {
     if (!deviceId) return;
@@ -171,7 +224,7 @@ export default function DashboardScreen() {
     fetchLimits();
   };
   useEffect(() => {
-    preloadInstalledApps();
+    preloadInstalledApps().catch(() => {});
   }, []);
   const lastFetchRef = useRef(0);
 
@@ -187,7 +240,9 @@ export default function DashboardScreen() {
   }, [deviceId, route?.params?.refreshAt]);
 
   const onRefresh = async () => {
+    try { Vibration.vibrate(12); } catch { /* haptics are best effort */ }
     setRefreshing(true);
+    loadOverrideBalance();
     const bootstrapPromise = refreshBootstrap().then(data => setAccountData(data)).catch(() => {});
     const limitsPromise = fetchLimits();
     await Promise.all([bootstrapPromise, limitsPromise]);
@@ -206,6 +261,10 @@ export default function DashboardScreen() {
           { text: 'Upgrade', onPress: () => navigation.navigate('SubscriptionPlansScreen') },
         ]);
       }
+    }).catch(err => {
+      // Plan check failed (offline etc.) — leave the sheet open; createLimit
+      // re-validates and reports its own error on submit.
+      console.warn('[DashboardScreen] canCreatePolicy failed:', err?.message || err);
     });
   };
 
@@ -217,25 +276,36 @@ export default function DashboardScreen() {
     }
   };
 
-  const handleLockNow = (limit: UIPolicy) => {
+  const handleLockNow = React.useCallback((limit: UIPolicy) => {
     setLockNowSheet({ visible: true, policy: limit });
-  };
+  }, []);
 
   const handleLockNowConfirmed = (policy: UIPolicy, _untilTs: number) => {
     // Don't refetch — onLocked only fires after RTDB has flipped is_blocked
     // for this policy in PolicyContext, so the UI is already up to date. RTDB
     // remains the single source of truth.
-    setLockNowSheet({ visible: false, policy: null });
-    setToastMessage(`Locked ${policy.target_label || policy.app_name || 'limit'}`);
+    setLockNowSheet(prev => ({ ...prev, visible: false }));
+    setToastMessage(`Locked ${friendlyName(policy.target_label || policy.app_name, 'limit')}`);
     setShowToast(true);
   };
 
-  const handleOverride = (limit: any) => {
+  // The real balance comes from the server. The number cached on the user can be a
+  // plan default and disagree with what the override screen later reports.
+  const [overrideBalance, setOverrideBalance] = useState<{ total: number; unlimited: boolean } | null>(null);
+  const loadOverrideBalance = React.useCallback(() => {
+    getOverrideBalanceAPI()
+      .then((b) => setOverrideBalance({ total: Math.max(0, b?.totalAvailable ?? 0), unlimited: b?.unlimited === true }))
+      .catch(() => { /* keep the last known value */ });
+  }, []);
+  useEffect(() => { loadOverrideBalance(); }, [loadOverrideBalance, route?.params?.refreshAt]);
+  const overridesUnlimited = overrideBalance?.unlimited === true;
+  const overridesLeft = overrideBalance ? (overridesUnlimited ? 9999 : overrideBalance.total) : (user?.overrides_left ?? 0);
+  const handleOverride = React.useCallback((limit: any) => {
     const pkg = limit.app_name || limit.package_name || limit.packageName;
     const appName = limit.target_label || pkg;
     const targetType = limit.target_type || 'app';
 
-    if ((user?.overrides_left ?? 0) <= 0) {
+    if (overridesLeft <= 0) {
 
       setNoOverridesModal({ visible: true, appName });
       return;
@@ -247,11 +317,11 @@ export default function DashboardScreen() {
       appName,
       targetType,
     });
-  };
+  }, [overridesLeft, navigation]);
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#059669" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <Toast visible={showToast} message={toastMessage} onHide={() => setShowToast(false)} type="success" />
       <NoOverridesModal
         visible={noOverridesModal.visible}
@@ -276,7 +346,7 @@ export default function DashboardScreen() {
       <LockNowSheet
         visible={lockNowSheet.visible}
         policy={lockNowSheet.policy}
-        onCancel={() => setLockNowSheet({ visible: false, policy: null })}
+        onCancel={() => setLockNowSheet(prev => ({ ...prev, visible: false }))}
         onLocked={handleLockNowConfirmed}
       />
       <Modal
@@ -292,99 +362,69 @@ export default function DashboardScreen() {
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFFFFF" />}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} progressViewOffset={insets.top + 8} />}
       >
-        <LinearGradient colors={['#10B981', '#059669', '#0F172A']} style={[styles.headerGradient, { paddingTop: insets.top + 16 }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <View style={styles.headerRow}>
-            <HamburgerButton onPress={() => setDrawerOpen(true)} />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.greeting}>Welcome back,</Text>
-              <Text style={styles.userName}>{user?.name || 'User'}</Text>
-            </View>
+            <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+            <Text style={styles.pageTitle}>Today</Text>
           </View>
 
-          <View style={styles.statsRow}>
-            <TouchableOpacity style={styles.statCard} activeOpacity={0.85} onPress={() => navigation.navigate('SubscriptionPlansScreen')}>
-              <View style={styles.statIconWrap}>
-                <Zap size={16} color="#F59E0B" />
-              </View>
-              <Text style={styles.statValue}>{formatPlanName(user?.plan)}</Text>
-              <Text style={styles.statLabel}>Plan</Text>
+          {activeLimits.length > 0 ? (
+            <View style={styles.dialWrap}>
+              <TimerDial fraction={dayFraction} state={dayState} size={232}>
+                <Text style={styles.dialFigure}>{formatUsageTime(dayUsed)}</Text>
+                <Text style={styles.dialCaption}>{`of ${formatUsageTime(dayTotal)} today`}</Text>
+              </TimerDial>
+            </View>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('SubscriptionPlansScreen')} activeOpacity={0.6}>
+              <Text style={styles.metaValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{formatPlanName(user?.plan)}</Text>
+              <Text style={[styles.metaLabel, isFreePlan && styles.metaLabelAccent]}>{isFreePlan ? 'Upgrade plan' : 'Plan'}</Text>
             </TouchableOpacity>
-
-            <View style={styles.statCard}>
-              <View style={styles.statIconWrap}>
-                <Shield size={16} color="#10B981" />
-              </View>
-              <Text style={styles.statValue}>{activeLimits.length}</Text>
-              <Text style={styles.statLabel}>Limits</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View style={styles.statIconWrap}>
-                <Clock size={16} color="#10B981" />
-              </View>
-              <Text style={styles.statValue}>{totalUsageText}</Text>
-              <Text style={styles.statLabel}>Usage</Text>
-            </View>
+            <View style={styles.metaDivider} />
+            <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('PoliciesScreen')} activeOpacity={0.6}>
+              <Text style={styles.metaValue}>{loadedThisSession ? activeLimits.length : '·'}</Text>
+              <Text style={styles.metaLabel}>{blockedCount > 0 ? `Limits, ${blockedCount} blocked` : 'Limits'}</Text>
+            </TouchableOpacity>
+            <View style={styles.metaDivider} />
+            <TouchableOpacity style={styles.metaItem} onPress={() => setShowDayStart(true)} activeOpacity={0.6}>
+              <Text style={styles.metaValue}>{formatHHMMtoAMPM(dayStart.time).replace(':00 ', ' ')}</Text>
+              <Text style={styles.metaLabel}>Day starts</Text>
+            </TouchableOpacity>
           </View>
-
-          {blockedCount > 0 && (
-            <View style={styles.alertBanner}>
-              <AlertCircle size={16} color="#FEF2F2" />
-              <Text style={styles.alertText}>{blockedCount} app{blockedCount > 1 ? 's' : ''} blocked</Text>
-            </View>
-          )}
-        </LinearGradient>
+        </View>
 
         <View style={styles.body}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Active Limits</Text>
+            <Text style={styles.sectionTitle}>Limits</Text>
             <View style={styles.sectionActions}>
-              <TouchableOpacity
-                style={styles.refreshBtn}
-                onPress={onRefresh}
-                activeOpacity={0.8}
-                disabled={refreshing}
-              >
-                {refreshing ? (
-                  <ActivityIndicator size={16} color="#FFFFFF" />
-                ) : (
-                  <RefreshCcw size={16} color="#FFFFFF" />
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.addBtn} onPress={handleOpenCreateModal} activeOpacity={0.8}>
-                <PlusIcon size={16} color="#FFFFFF" />
+              <TouchableOpacity style={styles.addBtn} onPress={handleOpenCreateModal} activeOpacity={0.85}>
+                <PlusIcon size={16} color={colors.onAccent} strokeWidth={1.5} />
+                <Text style={styles.addBtnText}>New limit</Text>
               </TouchableOpacity>
             </View>
           </View>
 
           {loading && !refreshing ? (
             <View style={styles.inlineLoader}>
-              <ActivityIndicator size="small" color="#10B981" />
-              <Text style={styles.inlineLoaderText}>Loading limits...</Text>
+              <ActivityIndicator size="small" color={colors.accent} />
+              <Text style={styles.inlineLoaderText}>Loading limits</Text>
             </View>
           ) : activeLimits.length === 0 ? (
             <View style={styles.emptyState}>
-              <View style={styles.emptyIconWrap}>
-                <Shield size={40} color="#CBD5E1" />
-              </View>
-              <Text style={styles.emptyTitle}>No active limits</Text>
-              <Text style={styles.emptyDesc}>You currently have no running or blocked limits.</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('PoliciesScreen')} activeOpacity={0.8}>
-                <LinearGradient colors={['#10B981', '#059669']} style={styles.emptyBtn}>
-                  <PlusIcon size={16} color="#FFFFFF" />
-                  <Text style={styles.emptyBtnText}>View Limits</Text>
-                </LinearGradient>
+              <Text style={styles.emptyTitle}>No limits yet</Text>
+              <Text style={styles.emptyDesc}>Pick an app and set a daily limit. Limitter blocks it when time is up.</Text>
+              <TouchableOpacity style={styles.emptyBtn} onPress={handleOpenCreateModal} activeOpacity={0.85}>
+                <Text style={styles.emptyBtnText}>Create your first limit</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <ScrollView
-              style={activeLimits.length > 2 ? styles.limitsScroll : undefined}
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={activeLimits.length > 2}
-            >
-              {activeLimits.slice(0, visibleCount).map((limit: any) => (
+            <View>
+              {activeLimits.slice(0, HOME_LIMITS).map((limit: any) => (
                 <PolicyCard
                   key={limit.id}
                   limit={limit}
@@ -392,87 +432,85 @@ export default function DashboardScreen() {
                   onLockNow={handleLockNow}
                 />
               ))}
-              {activeLimits.length > visibleCount && (
-                <TouchableOpacity
-                  style={styles.loadMoreBtn}
-                  onPress={() => setVisibleCount(prev => prev + 10)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.loadMoreText}>
-                    Load More ({activeLimits.length - visibleCount} remaining)
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
-          )}
-
-          <Text style={[styles.sectionTitle, { marginTop: 28, marginBottom: 12 }]}>Quick Actions</Text>
-          <View style={styles.actionsGrid}>
-            {[
-              { icon: <Shield size={22} color="#10B981" />, title: 'My Limits', bg: '#F0FDF4', screen: 'PoliciesScreen' },
-              { icon: <BarChart2 size={22} color="#6366F1" />, title: 'Analytics', bg: '#EEF2FF', screen: 'AnalyticsScreen' },
-              { icon: <Smartphone size={22} color="#059669" />, title: 'Devices', bg: '#F0F9FF', screen: 'ControlPlansScreen' },
-              { icon: <Zap size={22} color="#F59E0B" />, title: 'Upgrade', bg: '#FFFBEB', screen: 'SubscriptionPlansScreen' },
-            ].map(action => (
-              <TouchableOpacity key={action.screen} style={[styles.actionTile, { backgroundColor: action.bg }]} onPress={() => navigation.navigate(action.screen)} activeOpacity={0.8}>
-                {action.icon}
-                <Text style={styles.actionTileText}>{action.title}</Text>
+              <TouchableOpacity
+                style={styles.manageBtn}
+                onPress={() => navigation.navigate('PoliciesScreen')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.manageBtnText}>
+                  {activeLimits.length > HOME_LIMITS ? `Manage all ${activeLimits.length} limits` : 'Manage limits'}
+                </Text>
+                <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
               </TouchableOpacity>
-            ))}
-          </View>
+              <TouchableOpacity
+                style={styles.overridesRow}
+                onPress={() => navigation.navigate('BuyOverrides')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.overridesLabel}>Overrides</Text>
+                <Text style={styles.overridesCount}>{overridesUnlimited ? 'Unlimited' : `${overridesLeft} left`}</Text>
+                <View style={styles.overridesSpacer} />
+                <Text style={styles.overridesBuy}>Buy more</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </ScrollView>
 
-      {/* The header gradient scrolls with content, so this fixed strip keeps
-          the true status-bar row colored (not whatever's scrolled beneath
-          it) regardless of scroll position — matches the gradient's top color. */}
-      <View pointerEvents="none" style={[styles.statusBarFill, { height: insets.top }]} />
-
+      <DayStartSheet visible={showDayStart} onClose={() => setShowDayStart(false)} />
       <SideDrawer visible={drawerOpen} active="home" onClose={() => setDrawerOpen(false)} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
-  statusBarFill: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: '#10B981' },
-  inlineLoader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 32, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E8ECF4' },
-  inlineLoaderText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
-  scrollContent: { paddingBottom: 20 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  scrollContent: { paddingBottom: 32 },
 
-  headerGradient: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  greeting: { fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
-  userName: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  header: { paddingHorizontal: 20, paddingBottom: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20, minHeight: 44 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
 
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: { flex: 1, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  statIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  statValue: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  statLabel: { fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: '600', marginTop: 2 },
+  dialWrap: { alignItems: 'center', paddingVertical: 8, marginBottom: 8 },
+  dialFigure: { fontFamily: font.monoMedium, fontSize: 40, lineHeight: 46, color: colors.text, ...tabular },
+  dialCaption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 2 },
 
-  alertBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(239,68,68,0.2)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, marginTop: 16 },
-  alertText: { fontSize: 13, color: '#FEF2F2', fontWeight: '600' },
+  metaRow: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, paddingVertical: 14 },
+  metaItem: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+  metaDivider: { width: 1, backgroundColor: colors.hairline },
+  metaValue: { fontFamily: font.monoMedium, fontSize: 18, lineHeight: 24, color: colors.text, ...tabular },
+  metaLabelAccent: { fontFamily: font.medium, color: colors.accent },
+  metaLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
 
-  body: { padding: 20, marginTop: -12, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#F1F5F9' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  body: { paddingHorizontal: 20, paddingTop: 24 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   sectionActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  refreshBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
-  addBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center', shadowColor: '#10B981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
+  iconBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  addBtn: { height: 36, borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  addBtnText: { fontFamily: font.medium, fontSize: 14, color: colors.onAccent },
 
-  emptyState: { alignItems: 'center', paddingVertical: 40, backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E8ECF4' },
-  emptyIconWrap: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#334155', marginBottom: 6 },
-  emptyDesc: { fontSize: 13, color: '#94A3B8', textAlign: 'center', paddingHorizontal: 40, marginBottom: 20 },
-  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  emptyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  inlineLoader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 32, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline },
+  inlineLoaderText: { fontFamily: font.regular, fontSize: 14, color: colors.textMuted },
 
-  limitsScroll: { maxHeight: 380 },
-  loadMoreBtn: { alignItems: 'center', backgroundColor: '#F0FDF4', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', marginTop: 8 },
-  loadMoreText: { color: '#059669', fontSize: 13, fontWeight: '700' },
+  emptyState: { alignItems: 'flex-start', padding: 20, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptyDesc: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4, marginBottom: 16 },
+  emptyBtn: { height: 44, borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  emptyBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
 
-  actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  actionTile: { width: '48%' as any, padding: 16, borderRadius: 16, alignItems: 'center', gap: 10, borderWidth: 1, borderColor: 'rgba(0,0,0,0.04)' },
-  actionTileText: { fontSize: 13, fontWeight: '700', color: '#334155' },
+  manageBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card },
+  overridesRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginTop: 10, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.hairline },
+  overridesLabel: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  overridesCount: { fontFamily: font.mono, fontSize: 13, color: colors.textMuted, ...tabular },
+  overridesSpacer: { flex: 1 },
+  overridesBuy: { fontFamily: font.medium, fontSize: 14, color: colors.accent },
+  manageBtnText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+
+  listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 16 },
+  listRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  listRowText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: colors.text },
+  listRowValue: { fontFamily: font.mono, fontSize: 13, color: colors.textMuted, ...tabular },
+  listRowCta: { fontFamily: font.medium, fontSize: 13, color: colors.accent },
 });

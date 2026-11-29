@@ -1,6 +1,7 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { ActivityIndicator, View } from "react-native";
+import SplashView from "../components/SplashView";
+import { colors } from "../theme";
 import { useUser } from "../context/UserContext";
 import {
   DashboardScreen,
@@ -25,17 +26,13 @@ import BuyOverridesScreen from '../screens/BuyOverridesScreen';
 
 const Stack = createNativeStackNavigator();
 
-const screenOptions = { headerShown: false, animation: "fade_from_bottom" as const };
+const screenOptions = { headerShown: false, animation: "fade_from_bottom" as const, contentStyle: { backgroundColor: colors.bg } };
 
 const MainNavigator = () => {
   const { isAuthenticated, isLoading } = useUser();
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#FFF" }}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-      </View>
-    );
+    return <SplashView />;
   }
 
   return (

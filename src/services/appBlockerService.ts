@@ -2,15 +2,17 @@ import { LimitterModule } from '../config/nativeModules';
 
 let blockedApps: Map<string, { blockedUntil: number; appName: string }> = new Map();
 
-export const stopAllTimers = async () => {
+// keepBlocked: on a policy refresh, running timers are reset but apps that are already
+// blocked stay blocked. Sign out passes nothing and clears everything.
+export const stopAllTimers = async (opts?: { keepBlocked?: boolean }) => {
   try {
     if (LimitterModule?.sendCommand) {
-      await LimitterModule.sendCommand('STOP', {});
+      await LimitterModule.sendCommand('STOP', opts?.keepBlocked ? { keepBlocked: 'true' } : {});
     }
   } catch (error) { 
     console.error('[stopAllTimers] Native error:', error);
   }
-  blockedApps.clear();
+  if (!opts?.keepBlocked) blockedApps.clear();
 };
 
 export interface NativeTimerState {
@@ -39,8 +41,8 @@ export const startAppUsageTimer = async (
       return { success: false, message: 'Native timer module not available' };
     }
 
-    const safeDuration = Math.max(1, Math.floor(durationSeconds));
-    const safeUsed = Math.max(0, Math.floor(usedSeconds));
+    const safeDuration = Number.isFinite(durationSeconds) ? Math.max(1, Math.floor(durationSeconds)) : 1;
+    const safeUsed = Number.isFinite(usedSeconds) ? Math.max(0, Math.floor(usedSeconds)) : 0;
     const response = await LimitterModule.sendCommand('START_TIMERS', {
       apps: [
         {
@@ -138,12 +140,12 @@ export const startBulkWebsiteTimers = async (
   websites: Array<{ domain: string; durationSeconds: number; usedSeconds?: number }>,
 ): Promise<boolean> => {
   try {
-    if (!LimitterModule?.sendCommand || websites.length === 0) return false;
+    if (!LimitterModule?.sendCommand || !Array.isArray(websites) || websites.length === 0) return false;
 
     const websitesMaps = websites.map(w => ({
       domain: w.domain,
-      duration: String(w.durationSeconds),
-      usedSeconds: String(w.usedSeconds || 0),
+      duration: String(Number.isFinite(w.durationSeconds) ? w.durationSeconds : 1),
+      usedSeconds: String(Number.isFinite(w.usedSeconds) ? w.usedSeconds : 0),
     }));
 
     await LimitterModule.sendCommand('START_WEBSITE_TIMERS', { websites: websitesMaps });
@@ -234,7 +236,7 @@ export const grantTemporaryWebsiteOverride = async (
   domain: string,
   _minutes = 5
 ) => {
-  const nativeKey = `website:${domain.toLowerCase()}`;
+  const nativeKey = `website:${String(domain || '').toLowerCase()}`;
   try {
     if (LimitterModule?.sendCommand) {
       await LimitterModule.sendCommand('UNBLOCK_APP', { package: nativeKey });

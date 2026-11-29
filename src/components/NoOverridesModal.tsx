@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
-import { Zap } from 'lucide-react-native';
+import { colors, font, radius } from '../theme';
 
 interface Props {
     visible: boolean;
@@ -21,24 +21,20 @@ export default function NoOverridesModal({
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
             <View style={s.overlay}>
                 <View style={s.card}>
-                    <View style={s.iconWrap}>
-                        <Zap size={28} color="#F59E0B" />
-                    </View>
-
-                    <Text style={s.title}>No Overrides Left</Text>
+                    <Text style={s.title}>No overrides left</Text>
                     <Text style={s.body}>
                         {appName || 'This app'} reached its daily limit. Buy an override or buy a plan to continue.
                     </Text>
 
-                    <TouchableOpacity style={s.btnPrimary} onPress={onBuyOverride}>
-                        <Text style={s.btnPrimaryText}>Buy Override</Text>
+                    <TouchableOpacity style={s.btnPrimary} onPress={onBuyOverride} activeOpacity={0.85}>
+                        <Text style={s.btnPrimaryText}>Buy override</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={s.btnSecondary} onPress={onBuyPlan}>
-                        <Text style={s.btnSecondaryText}>Buy Plan</Text>
+                    <TouchableOpacity style={s.btnSecondary} onPress={onBuyPlan} activeOpacity={0.85}>
+                        <Text style={s.btnSecondaryText}>Buy plan</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={s.btnGhost} onPress={onCancel}>
+                    <TouchableOpacity style={s.btnGhost} onPress={onCancel} activeOpacity={0.7}>
                         <Text style={s.btnGhostText}>Cancel</Text>
                     </TouchableOpacity>
                 </View>
@@ -48,15 +44,20 @@ export default function NoOverridesModal({
 }
 
 const s = StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'center', paddingHorizontal: 24 },
-    card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, alignItems: 'center' },
-    iconWrap: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-    title: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 8 },
-    body: { fontSize: 14, color: '#64748B', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
-    btnPrimary: { width: '100%', backgroundColor: '#6366F1', paddingVertical: 14, borderRadius: 14, alignItems: 'center', marginBottom: 8 },
-    btnPrimaryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-    btnSecondary: { width: '100%', backgroundColor: '#EEF2FF', paddingVertical: 14, borderRadius: 14, alignItems: 'center', marginBottom: 8 },
-    btnSecondaryText: { color: '#4F46E5', fontWeight: '700', fontSize: 15 },
-    btnGhost: { width: '100%', paddingVertical: 12, alignItems: 'center' },
-    btnGhostText: { color: '#94A3B8', fontWeight: '600', fontSize: 14 },
+    overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', paddingHorizontal: 24 },
+    card: {
+        backgroundColor: colors.card,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.hairline,
+        padding: 20,
+    },
+    title: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
+    body: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 8, marginBottom: 20 },
+    btnPrimary: { width: '100%', height: 44, backgroundColor: colors.accent, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+    btnPrimaryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
+    btnSecondary: { width: '100%', height: 44, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+    btnSecondaryText: { color: colors.text, fontFamily: font.medium, fontSize: 15 },
+    btnGhost: { width: '100%', height: 44, alignItems: 'center', justifyContent: 'center' },
+    btnGhostText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 15 },
 });

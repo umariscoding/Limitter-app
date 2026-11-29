@@ -37,16 +37,28 @@ export type ManualLockSnapshot = {
   untilTs: number;
 };
 
-function humanizePackageName(packageName: string): string {
+export function humanizePackageName(packageName: string): string {
   const generic = new Set(['com', 'org', 'net', 'io', 'android', 'app', 'apps', 'mobile', 'lite']);
+  packageName = String(packageName || '');
   const parts = packageName.split('.').filter(p => !generic.has(p.toLowerCase()));
   const name = parts[parts.length - 1] || packageName.split('.')[1] || packageName;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+// Anything shown to a user must be a readable name, never a package id
+// like com.android.settings.
+export function friendlyName(value: string | null | undefined, fallback = 'this app'): string {
+  const v = String(value || '').trim();
+  if (!v) return fallback;
+  if (!v.includes(' ') && /^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(v) && !/\.(com|net|org|io|co|app|tv|me)$/i.test(v)) {
+    return humanizePackageName(v);
+  }
+  return v;
+}
+
 export function mapPolicyToUI(item: any): UIPolicy {
-  const p = item.policy || item;
-  const state = item.policyState || {};
+  const p = item?.policy || item || {};
+  const state = item?.policyState || {};
 
   const rawUsedMinutes = Number(state.usageTodayMinutes) || 0;
   const maxMinutes = Number(p.dailyLimitMinutes) || 0;
@@ -76,7 +88,7 @@ export function mapPolicyToUI(item: any): UIPolicy {
     category: p.type === 'category' ? p.targetLabel : null,
     target_label: label,
     target_type: p.type,
-    max_time_minutes: p.dailyLimitMinutes,
+    max_time_minutes: maxMinutes,
     time_used_minutes: usedMinutes,
     is_blocked: isExhausted,
     status,
@@ -84,7 +96,7 @@ export function mapPolicyToUI(item: any): UIPolicy {
     created_at: p.createdAt?._seconds ? p.createdAt._seconds * 1000 : Date.now(),
     daily_reset_time_local: typeof p.dailyResetTimeLocal === 'string' ? p.dailyResetTimeLocal : '00:00',
     lock_until_timestamp_ms: typeof p.lockUntilTimestampMs === 'number' ? p.lockUntilTimestampMs : null,
-    next_reset_at_ms: typeof item.nextResetAtMs === 'number' ? item.nextResetAtMs : 0,
+    next_reset_at_ms: typeof item?.nextResetAtMs === 'number' ? item.nextResetAtMs : 0,
     is_manual_locked: false,
     manual_lock_snapshot_seconds: null,
     manual_lock_until_ms: null,
@@ -104,7 +116,7 @@ export function selectPolicyState(
 
   // Check both prefixed and unprefixed keys — RTDB stores by policyId but
   // subscribeLockState returns the full lock object including targetKey.
-  const lock = rtdbLocks[key] || rtdbLocks[rawKey];
+  const lock = rtdbLocks?.[key] || rtdbLocks?.[rawKey];
   const now = Date.now();
   const isLockedRemotely =
     lock && lock.isLocked && typeof lock.blockedUntil === 'number' && lock.blockedUntil > now;
@@ -151,7 +163,7 @@ export function selectPolicyState(
   // perspective they pressed Lock Now, they expect the card to look blocked.
   // The unlock loop in useLockStateSync remains responsible for clearing the
   // marker when the lock truly ends (natural end / override / reset).
-  const marker = manualLocks[httpState.id];
+  const marker = manualLocks?.[httpState.id];
   const now2 = Date.now();
   // Hold the manual-lock visual state through the unlock-propagation gap.
   // After untilTs passes, RTDB/HTTP take ~100ms+ to clear is_blocked. Without

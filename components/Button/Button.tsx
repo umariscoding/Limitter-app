@@ -7,6 +7,7 @@ import {
   ViewStyle, 
   TextStyle 
 } from 'react-native';
+import { colors, font, radius } from '../../src/theme';
 
 export interface ButtonProps {
   children?: ReactNode;
@@ -71,10 +72,10 @@ export const BaseButton: React.FC<ButtonProps> = ({
 
   // Get indicator color from text style if possible
   const getIndicatorColor = () => {
-    if (variant === 'outline') return '#10B981';
-    if (variant === 'ghost') return '#64748B';
-    if (variant === 'secondary') return '#0F172A';
-    return '#FFFFFF';
+    if (variant === 'primary') return colors.onAccent;
+    if (variant === 'danger') return colors.negative;
+    if (variant === 'ghost') return colors.textSecondary;
+    return colors.text;
   };
 
   return (
@@ -82,7 +83,7 @@ export const BaseButton: React.FC<ButtonProps> = ({
       style={[containerStyle, style]}
       disabled={disabled || isLoading}
       onPress={onPress}
-      activeOpacity={0.7}
+      activeOpacity={0.85}
     >
       {isLoading ? (
         <ActivityIndicator 
@@ -109,25 +110,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: radius.md,
   },
   textBase: {
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    fontFamily: font.medium,
+    fontSize: 15,
+    lineHeight: 20,
   },
-  primaryBg: { backgroundColor: '#10B981' },
-  primaryText: { color: '#FFFFFF' },
-  secondaryBg: { backgroundColor: '#F3F4F6' },
-  secondaryText: { color: '#0F172A' },
-  outlineBg: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#10B981' },
-  outlineText: { color: '#10B981' },
-  dangerBg: { backgroundColor: '#EF4444' },
-  dangerText: { color: '#FFFFFF' },
+  primaryBg: { backgroundColor: colors.accent },
+  primaryText: { color: colors.onAccent },
+  secondaryBg: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
+  secondaryText: { color: colors.text },
+  outlineBg: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.hairlineStrong },
+  outlineText: { color: colors.text },
+  dangerBg: { backgroundColor: colors.negativeSoft, borderWidth: 1, borderColor: colors.negativeLine },
+  dangerText: { color: colors.negative },
   ghostBg: { backgroundColor: 'transparent' },
-  ghostText: { color: '#64748B' },
+  ghostText: { color: colors.textSecondary },
   sizeSm: { height: 40, paddingHorizontal: 16 },
-  sizeMd: { height: 56, paddingHorizontal: 24 },
-  sizeLg: { height: 64, paddingHorizontal: 32 },
+  sizeMd: { height: 48, paddingHorizontal: 20 },
+  sizeLg: { height: 48, paddingHorizontal: 24 },
   fullWidth: { width: '100%' },
   disabled: { opacity: 0.5 },
 });

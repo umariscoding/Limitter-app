@@ -23,7 +23,7 @@ const NUDGES = [
   "No one ever regretted spending less time on their phone.",
   "You're not missing out. You're opting in to real life.",
   "This feeling of wanting more will pass in under 2 minutes.",
-  "Your eyes, your posture, your sleep — they all benefit when you stop.",
+  "Your eyes, your posture and your sleep all benefit when you stop.",
   "An override costs more than credits. It costs your momentum.",
   "You made a commitment to yourself. Honor it.",
   "Close this screen and take three deep breaths instead.",

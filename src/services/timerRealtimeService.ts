@@ -34,16 +34,24 @@ let blockedSubscription: { remove: () => void } | null = null;
 let sessionEndSubscription: { remove: () => void } | null = null;
 let isStarted = false;
 
+// Listener errors must never propagate into the native event emitter callback
+// (an uncaught throw there is fatal in release builds).
 const handleTick = (event: TimerTickEvent) => {
-  tickListeners.forEach(listener => listener(event));
+  Array.from(tickListeners).forEach(listener => {
+    try { listener(event); } catch (err) { console.warn('[timerRealtime] tick listener failed:', err); }
+  });
 };
 
 const handleBlocked = (event: TimerBlockedEvent) => {
-  blockedListeners.forEach(listener => listener(event));
+  Array.from(blockedListeners).forEach(listener => {
+    try { listener(event); } catch (err) { console.warn('[timerRealtime] blocked listener failed:', err); }
+  });
 };
 
 const handleSessionEnd = (event: TimerSessionEndEvent) => {
-  sessionEndListeners.forEach(listener => listener(event));
+  Array.from(sessionEndListeners).forEach(listener => {
+    try { listener(event); } catch (err) { console.warn('[timerRealtime] session-end listener failed:', err); }
+  });
 };
 
 export const startTimerRealtimeTracking = () => {
@@ -54,7 +62,11 @@ export const startTimerRealtimeTracking = () => {
   }
 
   eventEmitter = new NativeEventEmitter(TimerEventModule);
-  TimerEventModule.startListening?.();
+  try {
+    TimerEventModule.startListening?.();
+  } catch (err) {
+    console.warn('[timerRealtime] startListening failed:', err);
+  }
 
   tickSubscription = eventEmitter.addListener('TIMER_TICK', (event: TimerTickEvent) => {
     handleTick(event);
@@ -72,13 +84,21 @@ export const startTimerRealtimeTracking = () => {
 };
 
 export const stopTimerRealtimeTracking = () => {
-  tickSubscription?.remove();
-  blockedSubscription?.remove();
-  sessionEndSubscription?.remove();
+  try {
+    tickSubscription?.remove();
+    blockedSubscription?.remove();
+    sessionEndSubscription?.remove();
+  } catch (err) {
+    console.warn('[timerRealtime] failed to remove subscriptions:', err);
+  }
   tickSubscription = null;
   blockedSubscription = null;
   sessionEndSubscription = null;
-  TimerEventModule?.stopListening?.();
+  try {
+    TimerEventModule?.stopListening?.();
+  } catch (err) {
+    console.warn('[timerRealtime] stopListening failed:', err);
+  }
   isStarted = false;
 };
 
@@ -130,16 +150,25 @@ export const subscribeLockState = (
   const unsubscribeHandler = onValue(
     locksRef,
     (snapshot) => {
-      const val = snapshot.val();
-      if (!val) {
-        listener({});
-        return;
+      // Listener errors must not escape into the Firebase callback.
+      try {
+        const val = snapshot.val();
+        if (!val || typeof val !== 'object') {
+          listener({});
+          return;
+        }
+        listener(val as Record<string, LiveLockEvent>);
+      } catch (err) {
+        console.warn('[subscribeLockState] listener failed:', err);
       }
-      listener(val as Record<string, LiveLockEvent>);
     },
     (error) => {
       console.warn('[subscribeLockState] RTDB listener error:', error?.message || error);
-      listener({});
+      try {
+        listener({});
+      } catch (err) {
+        console.warn('[subscribeLockState] listener failed:', err);
+      }
     },
   );
 

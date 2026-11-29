@@ -80,6 +80,11 @@ export function validateUntilTimestamp(
   return { ok: true, value: v };
 }
 
+// Always the clock time ("12:00 AM"), never the word "midnight".
+export function describeResetTime(hhmm: string): string {
+  return formatHHMMtoAMPM((hhmm || '00:00').trim());
+}
+
 export function formatHHMMtoAMPM(hhmm: string): string {
   const { hour, minute } = parseHHMM(hhmm);
   const period = hour >= 12 ? 'PM' : 'AM';
@@ -96,4 +101,30 @@ export function formatRelativeTime(targetMs: number, now: number = Date.now()): 
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return m > 0 ? `in ${h}h ${m}m` : `in ${h}h`;
+}
+
+// "today at 12:00 AM", "tomorrow at 4:00 AM" or a short date.
+export function formatAbsolute(ts: number): string {
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isTomorrow =
+    d.getFullYear() === tomorrow.getFullYear() &&
+    d.getMonth() === tomorrow.getMonth() &&
+    d.getDate() === tomorrow.getDate();
+
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return `today at ${time}`;
+  if (isTomorrow) return `tomorrow at ${time}`;
+  return d.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }

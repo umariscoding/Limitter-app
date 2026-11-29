@@ -1,4 +1,6 @@
 import {
+  GoogleAuthProvider,
+  signInWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -8,9 +10,10 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { auth } from "../config/firebase";
 import axiosService from "../services/axiosService";
-import { API } from "../config/config";
+import { API, GOOGLE_WEB_CLIENT_ID } from "../config/config";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -75,27 +78,44 @@ export async function signUp(
       device: { installationId, ...deviceInfo },
     });
   } catch (setupError) {
-    await credential.user.delete();
+    try {
+      await credential.user.delete();
+    } catch { /* surface the original setup error */ }
     throw setupError;
   }
 
-  await sendEmailVerification(credential.user);
+  await sendVerificationEmail(credential.user);
   await fbSignOut(auth);
 
   return { firebaseUser: null, accountData: null };
+}
+
+// Asks our backend to send the verification email (branded, with a button, and a
+// link that verifies on open). If that fails for any reason, fall back to Firebase's
+// own email so the user is never left without a way to verify.
+async function sendVerificationEmail(user: User) {
+  try {
+    await axiosService.post(API.ResendVerification, { email: user.email });
+  } catch {
+    await sendEmailVerification(user);
+  }
 }
 
 export async function signIn(email: string, password: string) {
   const credential = await signInWithEmailAndPassword(auth, email, password);
 
   if (!credential.user.emailVerified) {
-    await sendEmailVerification(credential.user);
+    await sendVerificationEmail(credential.user);
     await fbSignOut(auth);
     const err: any = new Error("Email not verified. We've sent a verification link to your email.");
     err.code = "auth/email-not-verified";
     throw err;
   }
 
+  return completeSignIn(credential.user, email);
+}
+
+async function completeSignIn(user: User, email: string) {
   const installationId = await getOrCreateInstallationId();
   const deviceInfo = getDeviceInfo();
 
@@ -103,7 +123,7 @@ export async function signIn(email: string, password: string) {
   try {
     accountData = await axiosService.post(API.SetupAccount, {
       email,
-      displayName: credential.user.displayName || email.split("@")[0],
+      displayName: user.displayName || email.split("@")[0],
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       device: { installationId, ...deviceInfo },
     });
@@ -120,7 +140,37 @@ export async function signIn(email: string, password: string) {
     throw setupErr;
   }
 
-  return { firebaseUser: credential.user, accountData };
+  return { firebaseUser: user, accountData };
+}
+
+// Google accounts come back already email-verified, so there is no verify-email
+// step. The same call creates the account for a new user and signs in an
+// existing one: the backend's setup-account is idempotent. Returns null when
+// the user dismisses the Google sheet.
+export async function signInWithGoogle() {
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
+  const result = await GoogleSignin.signIn();
+  if (result.type !== "success") return null;
+
+  const idToken = result.data.idToken;
+  if (!idToken) {
+    const err: any = new Error("Google did not return an ID token");
+    err.code = "auth/google-no-token";
+    throw err;
+  }
+
+  const credential = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+  const email = credential.user.email;
+  if (!email) {
+    await fbSignOut(auth);
+    const err: any = new Error("Your Google account has no email address");
+    err.code = "auth/google-no-email";
+    throw err;
+  }
+
+  return completeSignIn(credential.user, email);
 }
 
 export async function bootstrap() {
@@ -141,7 +191,9 @@ const SESSION_STORAGE_KEYS = [
 ];
 
 export async function clearSessionData() {
-  await AsyncStorage.multiRemove(SESSION_STORAGE_KEYS);
+  try {
+    await AsyncStorage.multiRemove(SESSION_STORAGE_KEYS);
+  } catch { /* best effort — sign-out must still proceed */ }
 }
 
 export async function signOut() {

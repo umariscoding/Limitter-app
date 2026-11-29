@@ -1,3 +1,7 @@
+import BottomSheetModal from '../components/BottomSheetModal';
+import DayStartSheet from '../components/DayStartSheet';
+import { useDayStart } from '../hooks/useDayStart';
+import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -10,9 +14,10 @@ import {
   RefreshControl,
   Modal,
   TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useUser } from '../context/UserContext';
 import { usePolicyContext } from '../context/PolicyContext';
@@ -22,19 +27,23 @@ import { flushPendingUsage } from '../hooks/useUsageReporter';
 import axiosService from '../services/axiosService';
 import { API } from '../config/config';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { showAlert } from '../components/AppAlert';
 import { formatPlanName } from '../utils/planRules';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
+import { colors, font, radius, tabular } from '../theme';
 import {
-  User,
   CreditCard,
   Smartphone,
   Shield,
   LogOut,
   ChevronRight,
   Zap,
-  Edit3,
+  Pencil,
   Lock,
+  User,
+  Mail,
+  Clock,
 } from 'lucide-react-native';
 
 interface ProfileData {
@@ -46,14 +55,10 @@ interface ProfileData {
   planLimits: { maxPolicies: number; currentPolicies: number; customTimers: boolean };
 }
 
-const PLAN_COLORS: Record<string, [string, string]> = {
-  free: ['#64748B', '#475569'],
-  pro: ['#6366F1', '#4F46E5'],
-  elite: ['#F59E0B', '#D97706'],
-  ultra_elite: ['#7C3AED', '#5B21B6'],
-};
-
 export default function SettingsScreen() {
+  const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
+  const [showDayStart, setShowDayStart] = useState(false);
   const navigation = useNavigation<any>();
   const { clearUser, updateUser } = useUser();
   const { setPolicies } = usePolicyContext();
@@ -67,8 +72,25 @@ export default function SettingsScreen() {
 
   const fetchProfile = async () => {
     try {
-      const data = await axiosService.get<ProfileData>(API.AccountProfile);
-      setProfile(data);
+      const data: any = await axiosService.get<ProfileData>(API.AccountProfile);
+      if (data && typeof data === 'object') {
+        // Fill any section the API omitted so render never dereferences undefined.
+        setProfile({
+          ...data,
+          user: data.user || { uid: '', email: '', displayName: null },
+          account: data.account || { accountId: '', name: '', planCode: 'free', status: '' },
+          devices: {
+            ...(data.devices || {}),
+            count: data.devices?.count ?? 0,
+            max: data.devices?.max ?? null,
+            list: Array.isArray(data.devices?.list) ? data.devices.list : [],
+          },
+          overrides: data.overrides || { freeRemaining: 0, grantedRemaining: 0, totalAvailable: 0, totalUsedThisMonth: 0, freeOverridesPerMonth: 0 },
+          planLimits: data.planLimits || { maxPolicies: 0, currentPolicies: 0, customTimers: false },
+        });
+      } else {
+        setProfile(null);
+      }
     } catch { }
     finally { setLoading(false); setRefreshing(false); }
   };
@@ -86,14 +108,14 @@ export default function SettingsScreen() {
 
   const handleSaveName = async () => {
     const trimmed = editNameValue.trim();
-    if (!trimmed) { showAlert('Validation', 'Name cannot be empty'); return; }
+    if (!trimmed) { showAlert('Name required', 'Name cannot be empty'); return; }
     setSavingName(true);
     try {
       await updateDisplayName(trimmed);
       setProfile(prev => prev ? { ...prev, user: { ...prev.user, displayName: trimmed } } : prev);
       updateUser({ name: trimmed, displayName: trimmed })
       setShowEditName(false);
-      showAlert('Success', 'Name updated successfully');
+      showAlert('Name updated', 'Your name has been updated');
     } catch (err: any) {
       showAlert('Error', err?.message || 'Failed to update name');
     } finally { setSavingName(false); }
@@ -102,13 +124,13 @@ export default function SettingsScreen() {
   const handleResetPassword = () => {
     const email = profile?.user.email;
     if (!email) return;
-    showAlert('Reset Password', `We'll send a password reset link to ${email}`, [
+    showAlert('Reset password', `We'll send a password reset link to ${email}`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Send', onPress: async () => {
           try {
             await resetPassword(email);
-            showAlert('Email Sent', 'Check your inbox for the password reset link.');
+            showAlert('Email sent', 'Check your inbox for the password reset link.');
           } catch (err: any) {
             showAlert('Error', err?.message || 'Failed to send reset email');
           }
@@ -118,10 +140,10 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    showAlert('Sign Out', 'Are you sure you want to sign out?', [
+    showAlert('Sign out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Sign Out', style: 'destructive', onPress: async () => {
+        text: 'Sign out', style: 'destructive', onPress: async () => {
           // Drain any in-flight usage (tick + Firestore flush) BEFORE wiping
           // native state. Without this, the last 0–14s of foreground usage
           // that lives only in useUsageReporter's in-memory session is lost,
@@ -133,10 +155,14 @@ export default function SettingsScreen() {
           } catch (err: any) {
             console.warn(`[SettingsScreen] usage flush on logout failed: ${err?.message || err}`);
           }
-          await stopAllTimers();
+          try { await stopAllTimers(); } catch { }
           updateBlockedApps([]);
           setPolicies([]);
-          await signOut();
+          try {
+            await signOut();
+          } catch (err: any) {
+            console.warn(`[SettingsScreen] signOut failed: ${err?.message || err}`);
+          }
           clearUser();
         }
       },
@@ -144,155 +170,124 @@ export default function SettingsScreen() {
   };
 
   const planCode = profile?.account.planCode || 'free';
-  const planColors = PLAN_COLORS[planCode] || PLAN_COLORS.free;
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color="#0F172A" />
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={{ width: 32 }} />
+        <BackButton />
+        <Text style={styles.pageTitle}>Settings</Text>
       </View>
 
-      <Modal visible={showEditName} transparent animationType="fade" onRequestClose={() => setShowEditName(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Edit Name</Text>
+      <DayStartSheet visible={showDayStart} onClose={() => setShowDayStart(false)} />
+
+      <BottomSheetModal visible={showEditName} onRequestClose={() => setShowEditName(false)}>
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Edit name</Text>
             <TextInput
               value={editNameValue}
               onChangeText={setEditNameValue}
-              placeholder="Enter your name"
-              style={styles.modalInput}
+              placeholder="Your name"
+              style={styles.input}
               autoFocus
               autoCapitalize="words"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
             />
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowEditName(false)}>
-                <Text style={styles.modalCancelText}>Cancel</Text>
+            <View style={styles.sheetActions}>
+              <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => setShowEditName(false)} activeOpacity={0.85}>
+                <Text style={styles.btnSecondaryText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveName} disabled={savingName}>
-                <Text style={styles.modalSaveText}>{savingName ? 'Saving...' : 'Save'}</Text>
+              <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={handleSaveName} disabled={savingName} activeOpacity={0.85}>
+                {savingName ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.btnPrimaryText}>Save</Text>}
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
       >
         {loading ? (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color="#6366F1" />
+            <ActivityIndicator size="small" color={colors.accent} />
           </View>
         ) : profile ? (
           <>
-            <View style={styles.profileCard}>
-              <LinearGradient colors={['#6366F1', '#818CF8']} style={styles.avatarGradient}>
-                <Text style={styles.avatarLetter}>
-                  {(profile.user.displayName || profile.user.email)?.[0]?.toUpperCase() || 'U'}
-                </Text>
-              </LinearGradient>
-              <View style={styles.profileInfo}>
-                <Text style={styles.profileName}>{profile.user.displayName || 'User'}</Text>
-                <Text style={styles.profileEmail}>{profile.user.email}</Text>
-              </View>
-              <LinearGradient colors={planColors as [string, string]} style={styles.planBadge}>
-                <Text style={styles.planBadgeText}>{formatPlanName(planCode)}</Text>
-              </LinearGradient>
+            <View style={styles.group}>
+              <Row icon={User} label="Name" value={profile.user.displayName || 'User'} first />
+              <Row icon={Mail} label="Email" value={profile.user.email} />
             </View>
 
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Shield size={18} color="#10B981" />
-                <Text style={styles.statValue}>
-                  {profile.planLimits.currentPolicies}/{profile.planLimits.maxPolicies ?? '\u221E'}
-                </Text>
-                <Text style={styles.statLabel}>Limits</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Smartphone size={18} color="#3B82F6" />
-                <Text style={styles.statValue}>{profile.devices.count}/{profile.devices.max === -1 ? '\u221E' : profile.devices.max}</Text>
-                <Text style={styles.statLabel}>Devices</Text>
-              </View>
-              <TouchableOpacity style={styles.statBox} onPress={() => navigation.navigate('OverrideLogsScreen')} activeOpacity={0.8}>
-                <Zap size={18} color="#F59E0B" />
-                <Text style={styles.statValue}>{profile.overrides.freeOverridesPerMonth === -1 ? '\u221E' : profile.overrides.totalAvailable}</Text>
-                <Text style={styles.statLabel}>Overrides</Text>
-              </TouchableOpacity>
+            <Text style={styles.sectionLabel}>Overview</Text>
+            <View style={styles.group}>
+              <Row
+                icon={Shield}
+                label="Limits"
+                value={`${profile.planLimits.currentPolicies}/${profile.planLimits.maxPolicies ?? '∞'}`}
+                first
+              />
+              <Row
+                icon={Smartphone}
+                label="Devices"
+                value={`${profile.devices.count}/${profile.devices.max === -1 ? '∞' : profile.devices.max}`}
+              />
+              <Row
+                icon={Zap}
+                label="Overrides"
+                value={String(profile.overrides.freeOverridesPerMonth === -1 ? '∞' : profile.overrides.totalAvailable)}
+                onPress={() => navigation.navigate('OverrideLogsScreen')}
+              />
             </View>
 
-            <Text style={styles.sectionTitle}>Account</Text>
-            <TouchableOpacity style={styles.menuCard} onPress={handleEditName}>
-              <Edit3 size={20} color="#10B981" />
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>Edit Name</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.menuCard} onPress={handleResetPassword}>
-              <Lock size={20} color="#6366F1" />
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>Reset Password</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
+            <Text style={styles.sectionLabel}>Account</Text>
+            <View style={styles.group}>
+              <Row icon={Pencil} label="Edit name" onPress={handleEditName} first />
+              <Row icon={Lock} label="Reset password" onPress={handleResetPassword} />
+            </View>
 
-            <Text style={styles.sectionTitle}>Subscription</Text>
-            <TouchableOpacity style={styles.menuCard} onPress={() => navigation.navigate('SubscriptionPlansScreen')}>
-              <CreditCard size={20} color="#6366F1" />
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>Current Plan</Text>
-                <Text style={styles.menuValue}>{formatPlanName(planCode)}</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
+            <Text style={styles.sectionLabel}>Subscription</Text>
+            <View style={styles.group}>
+              <Row
+                icon={CreditCard}
+                label="Current plan"
+                value={formatPlanName(planCode)}
+                onPress={() => navigation.navigate('SubscriptionPlansScreen')}
+                first
+              />
+            </View>
 
-            <Text style={styles.sectionTitle}>Devices</Text>
-            {profile.devices.list.map(d => (
-              <View key={d.deviceId} style={styles.deviceCard}>
-                <View style={styles.deviceIconWrap}>
-                  <Smartphone size={18} color="#6366F1" />
+            {profile.devices.list.length > 0 && (
+              <>
+                <Text style={styles.sectionLabel}>Devices</Text>
+                <View style={styles.group}>
+                  {profile.devices.list.map((d, i) => (
+                    <Row key={d.deviceId} icon={Smartphone} label={d.deviceName} value={d.platform} first={i === 0} />
+                  ))}
                 </View>
-                <View style={styles.deviceInfo}>
-                  <Text style={styles.deviceName}>{d.deviceName}</Text>
-                  <Text style={styles.devicePlatform}>{d.platform}</Text>
-                </View>
-              </View>
-            ))}
+              </>
+            )}
 
-            <Text style={styles.sectionTitle}>Quick Links</Text>
-            <TouchableOpacity style={styles.menuCard} onPress={() => navigation.navigate('OverrideLogsScreen')}>
-              <Zap size={20} color="#F59E0B" />
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>Overrides</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.menuCard} onPress={() => navigation.navigate('PoliciesScreen')}>
-              <Shield size={20} color="#10B981" />
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>Manage Limits</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
+            <Text style={styles.sectionLabel}>Manage</Text>
+            <View style={styles.group}>
+              <Row icon={Zap} label="Overrides" onPress={() => navigation.navigate('OverrideLogsScreen')} first />
+              <Row icon={Shield} label="Manage limits" onPress={() => navigation.navigate('PoliciesScreen')} />
+              <Row icon={Clock} label="Day starts at" value={formatHHMMtoAMPM(dayStart.time)} onPress={() => setShowDayStart(true)} />
+            </View>
 
-            <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.8}>
-              <LogOut size={18} color="#DC2626" />
-              <Text style={styles.signOutText}>Sign Out</Text>
+            <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.85}>
+              <LogOut size={18} color={colors.negative} strokeWidth={1.5} />
+              <Text style={styles.signOutText}>Sign out</Text>
             </TouchableOpacity>
-
-            <View style={{ height: 20 }} />
           </>
         ) : (
           <View style={styles.loadingWrap}>
             <Text style={styles.errorText}>Failed to load profile</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={fetchProfile}>
-              <Text style={styles.retryText}>Retry</Text>
+            <TouchableOpacity style={[styles.btn, styles.btnSecondary, styles.retryBtn]} onPress={fetchProfile} activeOpacity={0.85}>
+              <Text style={styles.btnSecondaryText}>Retry</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -303,54 +298,67 @@ export default function SettingsScreen() {
   );
 }
 
+interface RowProps {
+  icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  first?: boolean;
+}
+
+// One list row: fixed icon column, label, optional quiet value, chevron only when it navigates.
+const Row = React.memo(function Row({ icon: Icon, label, value, onPress, first }: RowProps) {
+  const content = (
+    <>
+      <View style={styles.rowIcon}>
+        <Icon size={18} color={colors.textSecondary} strokeWidth={1.5} />
+      </View>
+      <Text style={styles.rowLabel} numberOfLines={1}>{label}</Text>
+      {value ? <Text style={styles.rowValue} numberOfLines={1}>{value}</Text> : null}
+      {onPress ? <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} /> : null}
+    </>
+  );
+  const rowStyle = [styles.row, !first && styles.rowBorder];
+  if (!onPress) return <View style={rowStyle}>{content}</View>;
+  return (
+    <TouchableOpacity style={rowStyle} onPress={onPress} activeOpacity={0.6}>
+      {content}
+    </TouchableOpacity>
+  );
+});
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
-  header: { flexDirection: 'row', backgroundColor: '#FFFFFF', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', alignItems: 'center', justifyContent: 'space-between' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  scrollContent: { padding: 20 },
-  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, minHeight: 56 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  loadingWrap: { alignItems: 'center', paddingTop: 60 },
 
-  profileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 18, borderRadius: 20, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16, shadowColor: '#64748B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
-  avatarGradient: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  avatarLetter: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  profileInfo: { flex: 1 },
-  profileName: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  profileEmail: { fontSize: 13, color: '#64748B', marginTop: 2 },
-  planBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
-  planBadgeText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.5 },
+  sectionLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 24, marginBottom: 8, paddingHorizontal: 4 },
+  group: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
 
-  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
-  statBox: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
-  statValue: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-  statLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 16 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  rowIcon: { width: 20, alignItems: 'center' },
+  rowLabel: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
+  rowValue: { flexShrink: 1, maxWidth: '55%', fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'right', ...tabular },
 
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
+  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 32, backgroundColor: colors.negativeSoft, borderRadius: radius.md, borderWidth: 1, borderColor: colors.negativeLine },
+  signOutText: { fontFamily: font.medium, fontSize: 15, color: colors.negative },
 
-  menuCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 16, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: '#E8ECF4', gap: 14 },
-  menuContent: { flex: 1 },
-  menuLabel: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
-  menuValue: { fontSize: 12, color: '#6366F1', fontWeight: '700', marginTop: 2 },
+  sheetOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.hairlineStrong, alignSelf: 'center', marginBottom: 16 },
+  sheetTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 16 },
+  input: { height: 48, borderWidth: 1, borderColor: colors.hairlineStrong, borderRadius: radius.md, paddingHorizontal: 16, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.raised, marginBottom: 20 },
+  sheetActions: { flexDirection: 'row', gap: 12 },
 
-  deviceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 8, gap: 12 },
-  deviceIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
-  deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  devicePlatform: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  btn: { flex: 1, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  btnPrimary: { backgroundColor: colors.accent },
+  btnPrimaryText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
+  btnSecondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
+  btnSecondaryText: { fontFamily: font.medium, fontSize: 15, color: colors.text },
 
-  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24, paddingVertical: 14, backgroundColor: '#FEF2F2', borderRadius: 14, borderWidth: 1, borderColor: '#FECACA' },
-  signOutText: { color: '#DC2626', fontWeight: '700', fontSize: 15 },
-
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', paddingHorizontal: 24 },
-  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 24 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#0F172A', marginBottom: 16 },
-  modalInput: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#0F172A', backgroundColor: '#F8FAFC', marginBottom: 20 },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  modalCancelBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: '#E2E8F0' },
-  modalCancelText: { color: '#334155', fontWeight: '600', fontSize: 14 },
-  modalSaveBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: '#10B981' },
-  modalSaveText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
-
-  errorText: { fontSize: 16, color: '#64748B', marginBottom: 12 },
-  retryBtn: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: '#6366F1', borderRadius: 10 },
-  retryText: { color: '#FFFFFF', fontWeight: '700' },
+  errorText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.textSecondary, marginBottom: 16 },
+  retryBtn: { flex: 0, paddingHorizontal: 24 },
 });

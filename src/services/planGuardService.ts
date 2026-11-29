@@ -1,6 +1,11 @@
 import { API } from "../config/config";
 import axiosService from "./axiosService";
 
+const formatPlan = (code: unknown): string => {
+  const v = String(code || '').replace(/_/g, ' ').toLowerCase();
+  return v.charAt(0).toUpperCase() + v.slice(1);
+};
+
 export interface PlanLimits {
   planCode: string;
   maxPolicies: number;
@@ -47,7 +52,7 @@ export const canCreatePolicy = async (): Promise<{
   if (limits.maxPolicies !== -1 && limits.policiesRemaining !== -1 && limits.policiesRemaining <= 0) {
     return {
       allowed: false,
-      reason: `Your ${limits.planCode.toUpperCase()} plan allows ${limits.maxPolicies} limits. Upgrade for more.`,
+      reason: `Your ${formatPlan(limits.planCode)} plan allows ${limits.maxPolicies} limits. Upgrade for more.`,
       limits,
     };
   }
@@ -65,7 +70,7 @@ export const canRegisterDevice = async (): Promise<{
   if (limits.devicesRemaining !== -1 && limits.devicesRemaining <= 0) {
     return {
       allowed: false,
-      reason: `Your ${limits.planCode.toUpperCase()} plan allows ${limits.maxDevices} device${limits.maxDevices > 1 ? 's' : ''}. Upgrade for more.`,
+      reason: `Your ${formatPlan(limits.planCode)} plan allows ${limits.maxDevices} device${limits.maxDevices > 1 ? 's' : ''}. Upgrade for more.`,
       limits,
     };
   }
