@@ -113,7 +113,7 @@ export default function ControlPlansScreen() {
       <ScrollView
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
       >
         {loading ? (
           <View style={s.loadingWrap}>
@@ -188,7 +188,7 @@ export default function ControlPlansScreen() {
               </View>
             )}
 
-            <Text style={s.sectionLabel}>Shortcuts</Text>
+            <Text style={s.sectionLabel}>Manage</Text>
             <View style={s.group}>
               {links.map((row, i) => {
                 const Icon = row.icon;

@@ -7,8 +7,7 @@ import {
   Modal,
   TextInput,
   FlatList,
-  ScrollView,
-} from 'react-native';
+  ScrollView, Dimensions } from 'react-native';
 import { Check, Lock } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getInstalledApps, getCachedApps, InstalledApp } from '../services/appListService';
@@ -17,6 +16,7 @@ import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from './AppAlert';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import AppIcon from './AppIcon';
+import BottomSheetModal from './BottomSheetModal';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { colors, font, radius, tabular } from '../theme';
 interface PlanLimitsData {
@@ -153,9 +153,8 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
   const planName = planLimits ? String(planLimits.planCode || '').charAt(0).toUpperCase() + String(planLimits.planCode || '').slice(1).toLowerCase() : '';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[s.overlay, { paddingBottom: keyboardHeight }]}>
-        <View style={[s.sheet, { paddingBottom: keyboardHeight ? 12 : Math.max(insets.bottom, 16) }]}>
+    <BottomSheetModal visible={visible} onRequestClose={onClose}>
+        <View style={[s.sheet, { maxHeight: (Dimensions.get('window').height - keyboardHeight) * 0.92, paddingBottom: keyboardHeight ? 12 : Math.max(insets.bottom, 16) }]}>
           <View style={s.handle} />
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <View style={s.titleRow}>
@@ -299,14 +298,13 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
             </TouchableOpacity>
           </View>
         </View>
-      </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '92%', backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.hairline, paddingHorizontal: 20, paddingTop: 8 },
+  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.hairline, paddingHorizontal: 20, paddingTop: 8 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.hairlineStrong, marginBottom: 12 },
   content: { paddingBottom: 8 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 20 },

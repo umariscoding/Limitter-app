@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Clock } from 'lucide-react-native';
+import BottomSheetModal from './BottomSheetModal';
 import { friendlyName, type UIPolicy } from '../utils/policyMapper';
 import { lockPolicyNow } from '../services/lockPolicyNow';
 import { usePolicyContext } from '../context/PolicyContext';
@@ -121,18 +122,12 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
   const dismissDisabled = pending;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={dismissDisabled ? () => {} : onCancel}
-    >
-      <View style={s.overlay}>
+    <BottomSheetModal visible={visible} onRequestClose={onCancel} dismissable={!dismissDisabled}>
         <View style={s.sheet}>
           <View style={s.handle} />
 
           <View style={s.header}>
-            <View style={{ flex: 1 }}>
+            <View>
               <Text style={s.title}>Lock now</Text>
               <Text style={s.subtitle} numberOfLines={1}>
                 {targetName}
@@ -192,8 +187,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
             </>
           )}
         </View>
-      </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }
 

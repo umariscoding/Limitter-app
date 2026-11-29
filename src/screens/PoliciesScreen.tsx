@@ -39,6 +39,7 @@ import {
   type UIPolicy,
 } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
+import BottomSheetModal from '../components/BottomSheetModal';
 
 export default function PoliciesScreen() {
   const keyboardHeight = useKeyboardHeight();
@@ -364,8 +365,7 @@ export default function PoliciesScreen() {
         />
       )}
 
-      <Modal visible={editModalVisible} transparent animationType="slide" onRequestClose={() => setEditModalVisible(false)}>
-        <View style={[s.modalOverlay, { paddingBottom: keyboardHeight }]}>
+      <BottomSheetModal visible={editModalVisible} onRequestClose={() => setEditModalVisible(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
             <View style={s.modalHeader}>
@@ -427,11 +427,9 @@ export default function PoliciesScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
 
-      <Modal visible={lockModalVisible} transparent animationType="slide" onRequestClose={() => setLockModalVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.modalOverlay}>
+      <BottomSheetModal visible={lockModalVisible} onRequestClose={() => setLockModalVisible(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
             <View style={s.modalHeader}>
@@ -471,8 +469,7 @@ export default function PoliciesScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
 
       <SideDrawer visible={drawerOpen} active="limits" onClose={() => setDrawerOpen(false)} />
     </SafeAreaView>
