@@ -4,8 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  StatusBar,
-} from "react-native";
+  StatusBar, ActivityIndicator } from "react-native";
 import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { TextInput, Toast } from "../../components";
@@ -64,12 +63,12 @@ const ForgotPasswordScreen: React.FC = () => {
               autoCorrect={false}
             />
             <TouchableOpacity
-              style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
+              style={styles.primaryBtn}
               onPress={handleSendEmail}
               disabled={isLoading}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryBtnText}>{isLoading ? "Sending..." : "Send reset email"}</Text>
+              {isLoading ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.primaryBtnText}>Send reset email</Text>}
             </TouchableOpacity>
           </View>
 

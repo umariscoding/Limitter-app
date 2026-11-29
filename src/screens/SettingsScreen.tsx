@@ -192,7 +192,7 @@ export default function SettingsScreen() {
                 <Text style={styles.btnSecondaryText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={handleSaveName} disabled={savingName} activeOpacity={0.85}>
-                <Text style={styles.btnPrimaryText}>{savingName ? 'Saving' : 'Save'}</Text>
+                {savingName ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.btnPrimaryText}>Save</Text>}
               </TouchableOpacity>
             </View>
           </View>

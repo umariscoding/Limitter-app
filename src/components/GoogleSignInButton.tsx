@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useUser } from "../context/UserContext";
 import { signInWithGoogle } from "../auth/firebaseAuthService";
 import { logAnalyticsEvent } from "../services/analyticsService";
@@ -45,12 +45,12 @@ const GoogleSignInButton: React.FC<Props> = ({ label, onError, onStart, trackAsS
         <View style={styles.dividerLine} />
       </View>
       <TouchableOpacity
-        style={[styles.button, busy && styles.buttonDisabled]}
+        style={styles.button}
         onPress={handlePress}
         disabled={busy}
         activeOpacity={0.7}
       >
-        <Text style={styles.buttonText}>{busy ? "Opening Google..." : label}</Text>
+        {busy ? <ActivityIndicator size="small" color={colors.text} /> : <Text style={styles.buttonText}>{label}</Text>}
       </TouchableOpacity>
     </View>
   );

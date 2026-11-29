@@ -6,8 +6,7 @@ import {
   TouchableOpacity,
   Keyboard,
   StatusBar,
-  Image,
-} from "react-native";
+  Image, ActivityIndicator } from "react-native";
 import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { TextInput, Toast } from "../../components";
@@ -93,12 +92,12 @@ const SignupScreen: React.FC = () => {
             {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
+              style={styles.primaryBtn}
               onPress={handleSignup}
               disabled={isLoading}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryBtnText}>{isLoading ? "Creating account..." : "Create account"}</Text>
+              {isLoading ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.primaryBtnText}>Create account</Text>}
             </TouchableOpacity>
 
             <GoogleSignInButton

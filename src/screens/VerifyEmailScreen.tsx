@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, StatusBar } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, StatusBar, ActivityIndicator } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Toast } from "../../components";
@@ -50,9 +50,11 @@ const VerifyEmailScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={handleResend} disabled={isResending} activeOpacity={0.7} style={s.resendBtn}>
-          <Text style={s.resendText}>
-            {isResending ? "Sending..." : "Didn't receive it? Resend email"}
-          </Text>
+          {isResending ? (
+            <ActivityIndicator size="small" color={colors.textSecondary} />
+          ) : (
+            <Text style={s.resendText}>Didn't receive it? Resend email</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>

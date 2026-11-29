@@ -6,8 +6,7 @@ import {
   TouchableOpacity,
   Keyboard,
   StatusBar,
-  Image,
-} from "react-native";
+  Image, ActivityIndicator } from "react-native";
 import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -114,12 +113,12 @@ const LoginScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
+              style={styles.primaryBtn}
               onPress={handleLogin}
               disabled={isLoading}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryBtnText}>{isLoading ? "Signing in..." : "Sign in"}</Text>
+              {isLoading ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.primaryBtnText}>Sign in</Text>}
             </TouchableOpacity>
 
             <GoogleSignInButton
