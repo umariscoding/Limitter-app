@@ -418,6 +418,16 @@ export default function DashboardScreen() {
                 </Text>
                 <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
               </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.overridesRow}
+                onPress={() => navigation.navigate('BuyOverrides')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.overridesLabel}>Overrides</Text>
+                <Text style={styles.overridesCount}>{`${overridesLeft} left`}</Text>
+                <View style={styles.overridesSpacer} />
+                <Text style={styles.overridesBuy}>Buy more</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -466,6 +476,11 @@ const styles = StyleSheet.create({
   emptyBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
 
   manageBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card },
+  overridesRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginTop: 10, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.hairline },
+  overridesLabel: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  overridesCount: { fontFamily: font.mono, fontSize: 13, color: colors.textMuted, ...tabular },
+  overridesSpacer: { flex: 1 },
+  overridesBuy: { fontFamily: font.medium, fontSize: 14, color: colors.accent },
   manageBtnText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
 
   listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
