@@ -1,6 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { ActivityIndicator, View } from "react-native";
+import SplashView from "../components/SplashView";
 import { colors } from "../theme";
 import { useUser } from "../context/UserContext";
 import {
@@ -32,11 +32,7 @@ const MainNavigator = () => {
   const { isAuthenticated, isLoading } = useUser();
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.bg }}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
-    );
+    return <SplashView />;
   }
 
   return (
