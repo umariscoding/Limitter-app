@@ -17,11 +17,13 @@ import {
   BarChart2,
   Settings as SettingsIcon,
   FileText,
+  Zap,
+  Smartphone,
   X,
 } from 'lucide-react-native';
 import { colors, font, radius } from '../theme';
 
-type ActiveTab = 'home' | 'limits' | 'analytics' | 'settings' | 'overrides';
+type ActiveTab = 'home' | 'limits' | 'analytics' | 'settings' | 'overrides' | 'plans' | 'devices';
 
 interface SideDrawerProps {
   visible: boolean;
@@ -37,6 +39,8 @@ const TABS: Array<{ key: ActiveTab; label: string; screen: string }> = [
   { key: 'analytics', label: 'Analytics', screen: 'AnalyticsScreen' },
   { key: 'settings', label: 'Settings', screen: 'SettingsScreen' },
   { key: 'overrides', label: 'Overrides', screen: 'OverrideLogsScreen' },
+  { key: 'plans', label: 'Plans', screen: 'SubscriptionPlansScreen' },
+  { key: 'devices', label: 'Devices', screen: 'ControlPlansScreen' },
 ];
 
 const TAB_ICONS: Record<ActiveTab, (color: string, size: number) => React.ReactNode> = {
@@ -45,6 +49,8 @@ const TAB_ICONS: Record<ActiveTab, (color: string, size: number) => React.ReactN
   analytics: (color, size) => <BarChart2 size={size} color={color} strokeWidth={1.5} />,
   settings: (color, size) => <SettingsIcon size={size} color={color} strokeWidth={1.5} />,
   overrides: (color, size) => <FileText size={size} color={color} strokeWidth={1.5} />,
+  plans: (color, size) => <Zap size={size} color={color} strokeWidth={1.5} />,
+  devices: (color, size) => <Smartphone size={size} color={color} strokeWidth={1.5} />,
 };
 
 export default function SideDrawer({ visible, active, onClose }: SideDrawerProps) {

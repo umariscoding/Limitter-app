@@ -21,7 +21,7 @@ import { updatePolicyAPI, archivePolicyAPI, lockNowAPI } from '../services/polic
 import { invalidatePlanCache, getPlanLimits } from '../services/planGuardService';
 import { startAppBlockerService } from '../services/appBlockerService';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { Pencil, Trash2, X, AlertTriangle, Lock } from 'lucide-react-native';
 import AppIcon from '../components/AppIcon';
 import TickBar from '../components/TickBar';
@@ -336,7 +336,7 @@ export default function PoliciesScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={s.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={s.pageTitle}>My limits</Text>
       </View>
 

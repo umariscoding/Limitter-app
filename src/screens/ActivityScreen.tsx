@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { usePolicyContext } from '../context/PolicyContext';
 import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import AppIcon from '../components/AppIcon';
 import { useNativeTimerSync } from '../hooks/useNativeTimerSync';
 import { formatLimitTime } from '../utils/policyMapper';
@@ -51,7 +51,7 @@ export default function ActivityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={styles.pageTitle}>Activity</Text>
       </View>
 

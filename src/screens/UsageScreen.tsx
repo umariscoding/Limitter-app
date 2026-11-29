@@ -7,7 +7,7 @@ import { getWeeklyUsageAPI } from '../services/usageService';
 import { useUser } from '../context/UserContext';
 import { WeeklyUsageGraph } from '../components/WeeklyUsageGraph';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { colors, font } from '../theme';
 
 export default function UsageScreen() {
@@ -56,7 +56,7 @@ export default function UsageScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={styles.pageTitle}>Usage</Text>
       </View>
 

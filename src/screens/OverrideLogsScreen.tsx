@@ -12,7 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import AppIcon from '../components/AppIcon';
 import { colors, font, radius, tabular } from '../theme';
 import {
@@ -109,7 +109,7 @@ export default function OverrideLogsScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={s.pageTitle}>Overrides</Text>
       </View>
 

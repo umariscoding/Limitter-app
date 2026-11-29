@@ -27,7 +27,7 @@ import { useUser } from '../context/UserContext';
 import axiosService from '../services/axiosService';
 import { API } from '../config/config';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { formatPlanName } from '../utils/planRules';
 import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
@@ -106,7 +106,7 @@ export default function ControlPlansScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={s.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={s.pageTitle}>Devices and plan</Text>
       </View>
 

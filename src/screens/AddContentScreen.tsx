@@ -11,7 +11,7 @@ import {
   Plus,
 } from 'lucide-react-native';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { colors, font, radius } from '../theme';
 
 type ContentItem = {
@@ -52,7 +52,7 @@ export default function AddContentScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={styles.pageTitle}>Managed content</Text>
       </View>
 

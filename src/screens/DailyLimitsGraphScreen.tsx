@@ -12,7 +12,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePolicyContext } from '../context/PolicyContext';
 import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import AppIcon from '../components/AppIcon';
 import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
@@ -61,7 +61,7 @@ export default function DailyLimitsGraphScreen() {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={styles.pageTitle}>Daily time limits</Text>
       </View>
 

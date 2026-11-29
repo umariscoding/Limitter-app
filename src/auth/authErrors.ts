@@ -4,7 +4,7 @@
 // copies the API message onto the error) are already human-written and pass
 // through untouched.
 
-const RAW_SDK_PATTERN = /^(Firebase:|[A-Z0-9_]{4,}$|auth\/|Error:)/;
+const RAW_SDK_PATTERN = /^(Firebase:|[A-Z0-9_]{4,}$|auth\/|Error:|Request failed with status code|Network Error|timeout of)/;
 
 export function friendlyAuthMessage(err: any, fallback: string): string {
   const code: string = typeof err?.code === "string" ? err.code : "";
@@ -27,6 +27,10 @@ export function friendlyAuthMessage(err: any, fallback: string): string {
   }
   if (code === "auth/google-no-email") {
     return "Your Google account has no email address, so we can't use it to sign in.";
+  }
+
+  if (/^(Network Error|timeout of)/.test(message)) {
+    return "No connection. Check your internet and try again.";
   }
 
   if (message && !RAW_SDK_PATTERN.test(message)) return message;
