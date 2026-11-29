@@ -84,17 +84,28 @@ export async function signUp(
     throw setupError;
   }
 
-  await sendEmailVerification(credential.user);
+  await sendVerificationEmail(credential.user);
   await fbSignOut(auth);
 
   return { firebaseUser: null, accountData: null };
+}
+
+// Asks our backend to send the verification email (branded, with a button, and a
+// link that verifies on open). If that fails for any reason, fall back to Firebase's
+// own email so the user is never left without a way to verify.
+async function sendVerificationEmail(user: User) {
+  try {
+    await axiosService.post(API.ResendVerification, { email: user.email });
+  } catch {
+    await sendEmailVerification(user);
+  }
 }
 
 export async function signIn(email: string, password: string) {
   const credential = await signInWithEmailAndPassword(auth, email, password);
 
   if (!credential.user.emailVerified) {
-    await sendEmailVerification(credential.user);
+    await sendVerificationEmail(credential.user);
     await fbSignOut(auth);
     const err: any = new Error("Email not verified. We've sent a verification link to your email.");
     err.code = "auth/email-not-verified";
