@@ -148,7 +148,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
               </Text>
               <Text style={s.syncBody}>
                 {syncDelayed
-                  ? 'Waiting for this device to sync. The lock is active on the server — you can close this and it will appear shortly.'
+                  ? 'Waiting for this device to sync. The lock is active on the server. You can close this and it will appear shortly.'
                   : 'Syncing across your devices.'}
               </Text>
               {syncDelayed && (

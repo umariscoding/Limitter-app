@@ -26,13 +26,17 @@ const LoginScreen: React.FC = () => {
   const { setAccountData } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  type FieldKey = "email" | "password" | "form";
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const setFieldError = (key: FieldKey, message: string) => setErrors({ [key]: message });
+  const clearError = (key: FieldKey) => setErrors(prev => (prev[key] ? {} : prev));
   const [showToast, setShowToast] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
-    setError(null);
-    if (!email || !password) { setError("Email and password are required"); return; }
+    setErrors({});
+    if (!email.trim()) { setFieldError("email", "Enter your email address"); return; }
+    if (!password) { setFieldError("password", "Enter your password"); return; }
     Keyboard.dismiss();
     setIsLoading(true);
 
@@ -50,15 +54,15 @@ const LoginScreen: React.FC = () => {
         navigation.navigate("VerifyEmail", { email: email.trim() });
         return;
       } else if (code === "auth/invalid-email") {
-        setError("Invalid email address");
+        setFieldError("email", "Enter a valid email address");
       } else if (code === "auth/invalid-credential" || code === "auth/wrong-password") {
-        setError("Invalid email or password");
+        setFieldError("password", "Incorrect email or password");
       } else if (code === "auth/user-not-found") {
-        setError("No account found with this email");
+        setFieldError("email", "No account found with this email");
       } else if (code === "auth/too-many-requests") {
-        setError("Too many attempts. Try again later.");
+        setFieldError("form", "Too many attempts. Try again later.");
       } else {
-        setError(friendlyAuthMessage(err, "Couldn't sign in. Please try again."));
+        setFieldError("form", friendlyAuthMessage(err, "Couldn't sign in. Please try again."));
       }
     } finally { setIsLoading(false); }
   };
@@ -83,21 +87,23 @@ const LoginScreen: React.FC = () => {
               placeholderTextColor={colors.textMuted}
               style={styles.input}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => { setEmail(v); clearError("email"); }}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              error={errors.email}
             />
             <Text style={styles.label}>Password</Text>
             <TextInput
               placeholder="Enter your password"
               placeholderTextColor={colors.textMuted}
-              style={[styles.input, error ? styles.inputError : null]}
+              style={styles.input}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(v) => { setPassword(v); clearError("password"); }}
               secureTextEntry
-              error={error || undefined}
+              error={errors.password}
             />
+            {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
 
             <TouchableOpacity
               style={styles.forgotContainer}
@@ -118,8 +124,8 @@ const LoginScreen: React.FC = () => {
 
             <GoogleSignInButton
               label="Continue with Google"
-              onStart={() => setError(null)}
-              onError={setError}
+              onStart={() => setErrors({})}
+              onError={(m: string) => setFieldError("form", m)}
             />
           </View>
 
@@ -158,7 +164,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: font.regular,
   },
-  inputError: { borderColor: colors.negative },
+  formError: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
   forgotContainer: { alignSelf: "flex-end", marginTop: -4, marginBottom: 20, paddingVertical: 4 },
   forgotText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
 

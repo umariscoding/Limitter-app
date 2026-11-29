@@ -28,7 +28,7 @@ interface WeeklyUsageGraphProps {
  *   600        → "10h"
  */
 const formatBarLabel = (mins: number): string => {
-  if (!mins || mins <= 0) return '–';
+  if (!mins || mins <= 0) return '0m';
 
   const totalSeconds = Math.round(mins * 60);
 

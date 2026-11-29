@@ -22,9 +22,10 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
             ref={ref}
             style={[
               styles.input,
-              error ? styles.inputError : isFocused ? styles.inputFocused : styles.inputNormal,
+              isFocused ? styles.inputFocused : styles.inputNormal,
               secureTextEntry && { paddingRight: 60 },
-              style
+              style,
+              error ? styles.inputError : null,
             ]}
             secureTextEntry={!!isActuallySecure}
             placeholderTextColor={colors.textMuted}

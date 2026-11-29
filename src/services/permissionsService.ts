@@ -215,7 +215,7 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
     await new Promise<void>((resolve) => {
       showAlert(
         "Let's set up " + ANDROID_APP_LABEL,
-        "We need a few permissions to get your limits working. We'll walk you through each one — just tap Allow on the screens that follow.",
+        "We need a few permissions to get your limits working. We'll walk you through each one. Tap Allow on the screens that follow.",
         [{ text: "Get started", onPress: resolve }],
       );
     });
