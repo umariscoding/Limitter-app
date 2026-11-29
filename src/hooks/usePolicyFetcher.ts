@@ -136,7 +136,7 @@ function startTimersInBackground(finalLimits: any[]) {
   // are removed from native's timer list. Without this, old policies accumulate in
   // SharedPreferences and show up as extra "tracked" entries in the notification even
   // after the user deletes them (TimerStateManager.addTimers only merges, never removes).
-  stopAllTimers()
+  stopAllTimers({ keepBlocked: true })
     .catch(err => console.error('[PolicyFetcher] stopAllTimers failed:', err))
     .finally(() => {
       // Reconcile FIRST so any reset-detected timers are cleared to zero before

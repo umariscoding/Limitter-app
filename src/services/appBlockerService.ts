@@ -2,15 +2,17 @@ import { LimitterModule } from '../config/nativeModules';
 
 let blockedApps: Map<string, { blockedUntil: number; appName: string }> = new Map();
 
-export const stopAllTimers = async () => {
+// keepBlocked: on a policy refresh, running timers are reset but apps that are already
+// blocked stay blocked. Sign out passes nothing and clears everything.
+export const stopAllTimers = async (opts?: { keepBlocked?: boolean }) => {
   try {
     if (LimitterModule?.sendCommand) {
-      await LimitterModule.sendCommand('STOP', {});
+      await LimitterModule.sendCommand('STOP', opts?.keepBlocked ? { keepBlocked: 'true' } : {});
     }
   } catch (error) { 
     console.error('[stopAllTimers] Native error:', error);
   }
-  blockedApps.clear();
+  if (!opts?.keepBlocked) blockedApps.clear();
 };
 
 export interface NativeTimerState {
