@@ -27,7 +27,7 @@ import { flushPendingUsage } from '../hooks/useUsageReporter';
 import axiosService from '../services/axiosService';
 import { API } from '../config/config';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { showAlert } from '../components/AppAlert';
 import { formatPlanName } from '../utils/planRules';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
@@ -176,7 +176,7 @@ export default function SettingsScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={styles.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={styles.pageTitle}>Settings</Text>
       </View>
 

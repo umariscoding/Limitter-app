@@ -18,7 +18,7 @@ import { useUser } from '../context/UserContext';
 import { useBilling, PlanCode, BillingCycle } from '../hooks/useBilling';
 import { normalizePlan } from '../utils/planRules';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { showAlert } from '../components/AppAlert';
 import { colors, font, radius, tabular } from '../theme';
 
@@ -115,7 +115,7 @@ export default function SubscriptionPlansScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={s.pageTitle}>Choose your plan</Text>
       </View>
 

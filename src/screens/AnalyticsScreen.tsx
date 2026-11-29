@@ -8,7 +8,7 @@ import { WeeklyUsageGraph } from '../components/WeeklyUsageGraph';
 import { getWeeklyUsageAPI } from '../services/usageService';
 import { formatLimitTime } from '../utils/policyMapper';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import AppIcon from '../components/AppIcon';
 import TickBar from '../components/TickBar';
 import { colors, font, radius, tabular } from '../theme';
@@ -97,7 +97,7 @@ export default function AnalyticsScreen() {
     <SafeAreaView style={s.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color={colors.text} />
+        <BackButton />
         <Text style={s.pageTitle}>Analytics</Text>
       </View>
 

@@ -176,17 +176,7 @@ export default function DashboardScreen() {
   const { dayStart } = useDayStart();
   const [showDayStart, setShowDayStart] = useState(false);
   const isFreePlan = formatPlanName(user?.plan) === 'Free';
-  const manageRows = [
-    {
-      title: 'Plans',
-      value: formatPlanName(user?.plan),
-      cta: isFreePlan ? 'Upgrade' : '',
-      onPress: () => navigation.navigate('SubscriptionPlansScreen'),
-    },
-    { title: 'Day starts at', value: formatHHMMtoAMPM(dayStart.time), cta: '', onPress: () => setShowDayStart(true) },
-    { title: 'Analytics', value: '', cta: '', onPress: () => navigation.navigate('AnalyticsScreen') },
-    { title: 'Devices', value: '', cta: '', onPress: () => navigation.navigate('ControlPlansScreen') },
-  ];
+
 
   // Today across all active limits, drawn on the dial. Mirrors PolicyCard: a manual
   // lock shows the frozen snapshot, a quota block counts as fully spent.
@@ -367,15 +357,20 @@ export default function DashboardScreen() {
           ) : null}
 
           <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
+            <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('SubscriptionPlansScreen')} activeOpacity={0.6}>
               <Text style={styles.metaValue}>{formatPlanName(user?.plan)}</Text>
-              <Text style={styles.metaLabel}>Plan</Text>
-            </View>
+              <Text style={[styles.metaLabel, isFreePlan && styles.metaLabelAccent]}>{isFreePlan ? 'Upgrade plan' : 'Plan'}</Text>
+            </TouchableOpacity>
             <View style={styles.metaDivider} />
-            <View style={styles.metaItem}>
+            <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('PoliciesScreen')} activeOpacity={0.6}>
               <Text style={styles.metaValue}>{activeLimits.length}</Text>
               <Text style={styles.metaLabel}>{blockedCount > 0 ? `Limits, ${blockedCount} blocked` : 'Limits'}</Text>
-            </View>
+            </TouchableOpacity>
+            <View style={styles.metaDivider} />
+            <TouchableOpacity style={styles.metaItem} onPress={() => setShowDayStart(true)} activeOpacity={0.6}>
+              <Text style={styles.metaValue}>{formatHHMMtoAMPM(dayStart.time).replace(':00 ', ' ')}</Text>
+              <Text style={styles.metaLabel}>Day starts</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -425,23 +420,6 @@ export default function DashboardScreen() {
               </TouchableOpacity>
             </View>
           )}
-
-          <Text style={[styles.sectionTitle, { marginTop: 32, marginBottom: 12 }]}>Manage</Text>
-          <View style={styles.listCard}>
-            {manageRows.map((row, i, arr) => (
-              <TouchableOpacity
-                key={row.title}
-                style={[styles.listRow, i < arr.length - 1 && styles.listRowBorder]}
-                onPress={row.onPress}
-                activeOpacity={0.6}
-              >
-                <Text style={styles.listRowText}>{row.title}</Text>
-                {row.value ? <Text style={styles.listRowValue}>{row.value}</Text> : null}
-                {row.cta ? <Text style={styles.listRowCta}>{row.cta}</Text> : null}
-                <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
       </ScrollView>
 
@@ -467,6 +445,7 @@ const styles = StyleSheet.create({
   metaItem: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   metaDivider: { width: 1, backgroundColor: colors.hairline },
   metaValue: { fontFamily: font.monoMedium, fontSize: 18, lineHeight: 24, color: colors.text, ...tabular },
+  metaLabelAccent: { fontFamily: font.medium, color: colors.accent },
   metaLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
 
   body: { paddingHorizontal: 20, paddingTop: 24 },
