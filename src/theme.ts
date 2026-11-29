@@ -4,17 +4,17 @@
 import { Platform } from "react-native";
 
 export const colors = {
-  // One warm neutral ramp (paper and ink), tinted toward a kitchen timer / desk
-  // clock world. Surfaces stay neutral; the accent is rare.
-  bg: "#F7F4EE", // page
-  card: "#FDFBF7",
-  raised: "#EFE9DF", // inputs, pressed rows, tracks
-  hairline: "rgba(31,27,22,0.08)",
-  hairlineStrong: "rgba(31,27,22,0.16)",
+  // One cool neutral ramp: near-white with a faint green cast, ink tinted the
+  // same way. Surfaces stay quiet; the accent is rare.
+  bg: "#F2F5F1", // page
+  card: "#FAFCF9",
+  raised: "#E7ECE6", // inputs, pressed rows, tracks
+  hairline: "rgba(22,34,27,0.09)",
+  hairlineStrong: "rgba(22,34,27,0.17)",
 
-  text: "#1F1B16",
-  textSecondary: "#5E554A",
-  textMuted: "#766D61", // meta and captions only
+  text: "#15211A",
+  textSecondary: "#47564D",
+  textMuted: "#66756B", // meta and captions only
   onAccent: "#FFFFFF",
 
   // The one accent: brand green. `accent` is the ink shade (5.5:1 under white
@@ -22,19 +22,19 @@ export const colors = {
   // (the dial), never for text.
   accent: "#047857",
   accentBright: "#10A874",
-  accentSoft: "#E8F2EA",
-  accentLine: "#BFDCC8",
+  accentSoft: "#DFEEE4",
+  accentLine: "#B5D4C0",
 
   // Semantics, toned down to sit on paper.
   positive: "#15803D",
   negative: "#C8372D",
   negativeSoft: "#FBEEEA",
   negativeLine: "#F0CDC3",
-  warning: "#B45309",
-  warningSoft: "#FBF3E0",
-  warningLine: "#EBD9A8",
+  warning: "#8F6200",
+  warningSoft: "#F5F0DA",
+  warningLine: "#E2D6A0",
 
-  overlay: "rgba(31,27,22,0.45)",
+  overlay: "rgba(14,24,18,0.45)",
 } as const;
 
 // Geist for the interface, Geist Mono for figures and meta (timers read like
