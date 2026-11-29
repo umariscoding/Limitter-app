@@ -3,6 +3,7 @@ import { colors, font, radius } from "./src/theme";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from "@expo-google-fonts/geist";
 import { GeistMono_400Regular, GeistMono_500Medium } from "@expo-google-fonts/geist-mono";
+import SplashView from "./src/components/SplashView";
 import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -304,11 +305,7 @@ function AppInner(): React.JSX.Element {
   }
 
   if (accountId && (termsChecking || termsAccountId !== accountId)) {
-    return (
-      <View style={gateStyles.loading}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
-    );
+    return <SplashView />;
   }
 
   if (accountId && !termsAccepted) {
