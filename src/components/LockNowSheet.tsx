@@ -12,7 +12,7 @@ import BottomSheetModal from './BottomSheetModal';
 import { friendlyName, type UIPolicy } from '../utils/policyMapper';
 import { lockPolicyNow } from '../services/lockPolicyNow';
 import { usePolicyContext } from '../context/PolicyContext';
-import { nextResetTimestamp, formatHHMMtoAMPM } from '../utils/timeWindow';
+import { nextResetTimestamp, formatHHMMtoAMPM, formatAbsolute } from '../utils/timeWindow';
 import { colors, font, radius, tabular } from '../theme';
 
 interface Props {
@@ -23,31 +23,6 @@ interface Props {
 }
 
 const SYNC_TIMEOUT_MS = 5000;
-
-function formatAbsolute(ts: number): string {
-  const d = new Date(ts);
-  const now = new Date();
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const isTomorrow =
-    d.getFullYear() === tomorrow.getFullYear() &&
-    d.getMonth() === tomorrow.getMonth() &&
-    d.getDate() === tomorrow.getDate();
-
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `today at ${time}`;
-  if (isTomorrow) return `tomorrow at ${time}`;
-  return d.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Props) {
   const { policies, refreshManualLocks } = usePolicyContext();

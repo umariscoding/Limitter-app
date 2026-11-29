@@ -40,9 +40,11 @@ import {
 } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
 import BottomSheetModal from '../components/BottomSheetModal';
+import { useDayStart } from '../hooks/useDayStart';
 
 export default function PoliciesScreen() {
   const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
   const navigation = useNavigation<any>();
   const { user } = useUser();
   const { policies, isLoading: loading, setPolicies } = usePolicyContext();
@@ -285,7 +287,7 @@ export default function PoliciesScreen() {
           <AppIcon packageName={pkgOf(item)} name={item.target_label} type={item.target_type as any} size={40} />
           <View style={s.titleWrap}>
             <Text style={s.name} numberOfLines={1}>{item.target_label}</Text>
-            <Text style={s.meta} numberOfLines={1}>{`${typeLabel(item.target_type)} · Resets ${describeResetTime(item.daily_reset_time_local || '00:00')}`}</Text>
+            <Text style={s.meta} numberOfLines={1}>{`${typeLabel(item.target_type)}`}</Text>
           </View>
           {isBlocked ? (
             <View style={s.state}>
@@ -399,7 +401,7 @@ export default function PoliciesScreen() {
             )}
 
             <Text style={s.resetNote}>
-              {`Usage starts over every day at ${describeResetTime(editResetTime)}.`}
+              {`Usage starts over every day at ${formatHHMMtoAMPM(dayStart.time)}. Change this from Manage on the home screen.`}
             </Text>
 
             {editingPolicy && editingPolicy.time_used_minutes > 0 && (

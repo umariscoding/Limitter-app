@@ -36,6 +36,9 @@ import { useUsageReporter } from '../hooks/useUsageReporter';
 import { updateBlockedApps } from '../services/appBlockerService';
 import TimerDial from '../components/TimerDial';
 import { formatUsageTime, friendlyName } from '../utils/policyMapper';
+import { formatHHMMtoAMPM } from '../utils/timeWindow';
+import { useDayStart } from '../hooks/useDayStart';
+import DayStartSheet from '../components/DayStartSheet';
 import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
 import { useLockStateSync } from '../hooks/useLockStateSync';
@@ -56,6 +59,8 @@ import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from '../components/AppAlert';
 import { colors, font, radius, tabular } from '../theme';
 
+const HOME_LIMITS = 3;
+
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -71,7 +76,6 @@ export default function DashboardScreen() {
   const [showToast, setShowToast] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [planLimits, setPlanLimits] = useState<PlanLimits | null>(null);
-  const [visibleCount, setVisibleCount] = useState(10);
   const justOverriddenPackageRef = React.useRef<string | null>(null);
   const fetchInProgressRef = React.useRef(false);
   //new 
@@ -168,6 +172,21 @@ export default function DashboardScreen() {
   }, [limits]);
 
   const blockedCount = limits.filter(l => l.is_blocked).length;
+
+  const { dayStart } = useDayStart();
+  const [showDayStart, setShowDayStart] = useState(false);
+  const isFreePlan = formatPlanName(user?.plan) === 'Free';
+  const manageRows = [
+    {
+      title: 'Plans',
+      value: formatPlanName(user?.plan),
+      cta: isFreePlan ? 'Upgrade' : '',
+      onPress: () => navigation.navigate('SubscriptionPlansScreen'),
+    },
+    { title: 'Day starts at', value: formatHHMMtoAMPM(dayStart.time), cta: '', onPress: () => setShowDayStart(true) },
+    { title: 'Analytics', value: '', cta: '', onPress: () => navigation.navigate('AnalyticsScreen') },
+    { title: 'Devices', value: '', cta: '', onPress: () => navigation.navigate('ControlPlansScreen') },
+  ];
 
   // Today across all active limits, drawn on the dial. Mirrors PolicyCard: a manual
   // lock shows the frozen snapshot, a quota block counts as fully spent.
@@ -386,7 +405,7 @@ export default function DashboardScreen() {
             </View>
           ) : (
             <View>
-              {activeLimits.slice(0, visibleCount).map((limit: any) => (
+              {activeLimits.slice(0, HOME_LIMITS).map((limit: any) => (
                 <PolicyCard
                   key={limit.id}
                   limit={limit}
@@ -394,66 +413,39 @@ export default function DashboardScreen() {
                   onLockNow={handleLockNow}
                 />
               ))}
-              {activeLimits.length > visibleCount && (
-                <TouchableOpacity
-                  style={styles.loadMoreBtn}
-                  onPress={() => setVisibleCount(prev => prev + 10)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.loadMoreText}>
-                    {`Show ${Math.min(10, activeLimits.length - visibleCount)} more`}
-                  </Text>
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity
+                style={styles.manageBtn}
+                onPress={() => navigation.navigate('PoliciesScreen')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.manageBtnText}>
+                  {activeLimits.length > HOME_LIMITS ? `Manage all ${activeLimits.length} limits` : 'Manage limits'}
+                </Text>
+                <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
+              </TouchableOpacity>
             </View>
           )}
 
-          <TouchableOpacity
-            style={styles.planCard}
-            onPress={() => navigation.navigate('SubscriptionPlansScreen')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.planIcon}>
-              <Zap size={18} color={colors.accent} strokeWidth={1.5} />
-            </View>
-            <View style={styles.planText}>
-              <Text style={styles.planTitle}>
-                {formatPlanName(user?.plan) === 'Free' ? 'Upgrade your plan' : `${formatPlanName(user?.plan)} plan`}
-              </Text>
-              <Text style={styles.planBody}>
-                {formatPlanName(user?.plan) === 'Free'
-                  ? 'More limits, custom timers and overrides.'
-                  : 'Compare plans or change yours.'}
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.accent} strokeWidth={1.5} />
-          </TouchableOpacity>
-
           <Text style={[styles.sectionTitle, { marginTop: 32, marginBottom: 12 }]}>Manage</Text>
           <View style={styles.listCard}>
-            {[
-              { icon: Shield, title: 'All limits', screen: 'PoliciesScreen' },
-              { icon: BarChart2, title: 'Analytics', screen: 'AnalyticsScreen' },
-              { icon: Smartphone, title: 'Devices', screen: 'ControlPlansScreen' },
-            ].map((row, i, arr) => {
-              const Icon = row.icon;
-              return (
-                <TouchableOpacity
-                  key={row.screen}
-                  style={[styles.listRow, i < arr.length - 1 && styles.listRowBorder]}
-                  onPress={() => navigation.navigate(row.screen)}
-                  activeOpacity={0.6}
-                >
-                  <Icon size={18} color={colors.textSecondary} strokeWidth={1.5} />
-                  <Text style={styles.listRowText}>{row.title}</Text>
-                  <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
-                </TouchableOpacity>
-              );
-            })}
+            {manageRows.map((row, i, arr) => (
+              <TouchableOpacity
+                key={row.title}
+                style={[styles.listRow, i < arr.length - 1 && styles.listRowBorder]}
+                onPress={row.onPress}
+                activeOpacity={0.6}
+              >
+                <Text style={styles.listRowText}>{row.title}</Text>
+                {row.value ? <Text style={styles.listRowValue}>{row.value}</Text> : null}
+                {row.cta ? <Text style={styles.listRowCta}>{row.cta}</Text> : null}
+                <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
       </ScrollView>
 
+      <DayStartSheet visible={showDayStart} onClose={() => setShowDayStart(false)} />
       <SideDrawer visible={drawerOpen} active="home" onClose={() => setDrawerOpen(false)} />
     </SafeAreaView>
   );
@@ -467,11 +459,6 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20, minHeight: 44 },
   pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
 
-  planCard: { marginTop: 28, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accentLine },
-  planIcon: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  planText: { flex: 1 },
-  planTitle: { fontFamily: font.medium, fontSize: 15, lineHeight: 22, color: colors.text },
-  planBody: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   dialWrap: { alignItems: 'center', paddingVertical: 8, marginBottom: 8 },
   dialFigure: { fontFamily: font.monoMedium, fontSize: 40, lineHeight: 46, color: colors.text, ...tabular },
   dialCaption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 2 },
@@ -499,11 +486,13 @@ const styles = StyleSheet.create({
   emptyBtn: { height: 44, borderRadius: radius.md, backgroundColor: colors.accent, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   emptyBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
 
-  loadMoreBtn: { alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card },
-  loadMoreText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  manageBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card },
+  manageBtnText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
 
   listCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 16 },
   listRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
   listRowText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: colors.text },
+  listRowValue: { fontFamily: font.mono, fontSize: 13, color: colors.textMuted, ...tabular },
+  listRowCta: { fontFamily: font.medium, fontSize: 13, color: colors.accent },
 });

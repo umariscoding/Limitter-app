@@ -1,4 +1,7 @@
 import BottomSheetModal from '../components/BottomSheetModal';
+import DayStartSheet from '../components/DayStartSheet';
+import { useDayStart } from '../hooks/useDayStart';
+import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -40,6 +43,7 @@ import {
   Lock,
   User,
   Mail,
+  Clock,
 } from 'lucide-react-native';
 
 interface ProfileData {
@@ -53,6 +57,8 @@ interface ProfileData {
 
 export default function SettingsScreen() {
   const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
+  const [showDayStart, setShowDayStart] = useState(false);
   const navigation = useNavigation<any>();
   const { clearUser, updateUser } = useUser();
   const { setPolicies } = usePolicyContext();
@@ -174,6 +180,8 @@ export default function SettingsScreen() {
         <Text style={styles.pageTitle}>Settings</Text>
       </View>
 
+      <DayStartSheet visible={showDayStart} onClose={() => setShowDayStart(false)} />
+
       <BottomSheetModal visible={showEditName} onRequestClose={() => setShowEditName(false)}>
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
@@ -267,6 +275,7 @@ export default function SettingsScreen() {
             <View style={styles.group}>
               <Row icon={Zap} label="Overrides" onPress={() => navigation.navigate('OverrideLogsScreen')} first />
               <Row icon={Shield} label="Manage limits" onPress={() => navigation.navigate('PoliciesScreen')} />
+              <Row icon={Clock} label="Day starts at" value={formatHHMMtoAMPM(dayStart.time)} onPress={() => setShowDayStart(true)} />
             </View>
 
             <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.85}>
