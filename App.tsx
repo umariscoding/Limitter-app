@@ -205,12 +205,7 @@ function AppInner(): React.JSX.Element {
   React.useEffect(() => {
     const unsubscribe = onAuthStateChanged(async (fbUser) => {
       const { setFirebaseUser, clearUser, setIsLoading } = depsRef.current;
-      if (fbUser && !fbUser.emailVerified) {
-        setFirebaseUser(null);
-        clearUser();
-        setIsLoading(false);
-        return;
-      }
+      // Email verification is optional: an unverified account signs in like any other.
       setFirebaseUser(fbUser);
       if (fbUser) {
         await loadAccountRef.current();
