@@ -104,8 +104,14 @@ async function sendVerificationEmail(user: User) {
 export async function signIn(email: string, password: string) {
   const credential = await signInWithEmailAndPassword(auth, email, password);
 
-  // Signing in never requires a verified email and never sends one. The verification
-  // email goes out once, at sign up.
+  if (!credential.user.emailVerified) {
+    await sendVerificationEmail(credential.user);
+    await fbSignOut(auth);
+    const err: any = new Error("Email not verified. We've sent a verification link to your email.");
+    err.code = "auth/email-not-verified";
+    throw err;
+  }
+
   return completeSignIn(credential.user, email);
 }
 
