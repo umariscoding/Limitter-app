@@ -67,7 +67,19 @@ export default function DashboardScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user, setAccountData, clearUser } = useUser();
-  const { policies: limits, isLoading: loading, setPolicies: setLimits, setIsLoading: setLoading } = usePolicyContext();
+  const { policies: limits, isLoading, lastFetchedAt, setPolicies: setLimits, setIsLoading: setLoading } = usePolicyContext();
+  // The policy context outlives a sign out, so after signing in again it can still say
+  // "not loading" with an empty list, which showed the "No limits yet" screen for a moment.
+  // Treat the screen as loading until a fetch has finished since it opened (or 8s pass,
+  // so being offline never leaves a spinner forever).
+  const openedAtRef = React.useRef(Date.now());
+  const [loadGaveUp, setLoadGaveUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLoadGaveUp(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  const loadedThisSession = lastFetchedAt >= openedAtRef.current || loadGaveUp;
+  const loading = isLoading || !loadedThisSession;
   const { fetchPolicies } = usePolicyFetcher();
   const { deviceId } = useDeviceResolver(user?.uid, clearUser);
 
@@ -375,7 +387,7 @@ export default function DashboardScreen() {
             </TouchableOpacity>
             <View style={styles.metaDivider} />
             <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('PoliciesScreen')} activeOpacity={0.6}>
-              <Text style={styles.metaValue}>{activeLimits.length}</Text>
+              <Text style={styles.metaValue}>{loadedThisSession ? activeLimits.length : '·'}</Text>
               <Text style={styles.metaLabel}>{blockedCount > 0 ? `Limits, ${blockedCount} blocked` : 'Limits'}</Text>
             </TouchableOpacity>
             <View style={styles.metaDivider} />
