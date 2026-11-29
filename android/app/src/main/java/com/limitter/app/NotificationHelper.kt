@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.util.Log
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.Spanned
@@ -18,6 +20,8 @@ object NotificationHelper {
     const val NOTIFICATION_ID = 1001
 
     fun createChannel(context: Context) {
+        // NotificationChannel only exists on API 26+ (minSdk may be lower).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Limitter Tracking",
@@ -28,7 +32,7 @@ object NotificationHelper {
             setSound(null, null)
             enableVibration(false)
         }
-        val nm = context.getSystemService(NotificationManager::class.java)
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(channel)
     }
 
@@ -60,7 +64,27 @@ object NotificationHelper {
         return ssb
     }
 
+    /**
+     * Never throws: startForeground() needs a Notification within seconds of the service
+     * starting, so if the rich notification cannot be built we fall back to a minimal one.
+     */
     fun build(context: Context, foregroundPkg: String?): Notification {
+        return try {
+            buildFull(context, foregroundPkg)
+        } catch (e: Exception) {
+            Log.e("NotificationHelper", "Failed to build full notification, using fallback", e)
+            NotificationCompat.Builder(context, CHANNEL_ID)
+                .setContentTitle("Limitter")
+                .setContentText("Running in background")
+                .setSmallIcon(R.drawable.ic_notif_shield)
+                .setOngoing(true)
+                .setSilent(true)
+                .setShowWhen(false)
+                .build()
+        }
+    }
+
+    private fun buildFull(context: Context, foregroundPkg: String?): Notification {
         val now = System.currentTimeMillis()
 
         val activeOrBlockedTimers = TimerStateManager.activeTimers.values
@@ -151,7 +175,11 @@ object NotificationHelper {
             inbox.setSummaryText("+$extraCount more")
         }
 
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launchIntent = try {
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+        } catch (e: Exception) {
+            null
+        }
         val pendingIntent = if (launchIntent != null) {
             PendingIntent.getActivity(context, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         } else null
@@ -207,8 +235,11 @@ object NotificationHelper {
 
     fun update(context: Context, foregroundPkg: String?) {
         try {
-            val nm = context.getSystemService(NotificationManager::class.java)
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
             nm.notify(NOTIFICATION_ID, build(context, foregroundPkg))
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            // SecurityException etc. (e.g. POST_NOTIFICATIONS denied) must never crash the poll loop.
+            Log.w("NotificationHelper", "notify failed", e)
+        }
     }
 }

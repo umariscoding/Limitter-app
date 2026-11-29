@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Shield, BarChart2, Settings as SettingsIcon } from 'lucide-react-native';
 import { FileText } from 'lucide-react-native';
+import { colors, font } from '../theme';
 type ActiveTab = 'home' | 'limits' | 'analytics' | 'settings' | 'overrides';
 
 interface BottomNavProps {
@@ -19,15 +20,15 @@ const TABS: Array<{ key: ActiveTab; label: string; screen: string }> = [
 ];
 
 const TAB_ICONS: Record<ActiveTab, (color: string) => React.ReactNode> = {
-  home: (color) => <Home size={22} color={color} />,
-  limits: (color) => <Shield size={22} color={color} />,
-  analytics: (color) => <BarChart2 size={22} color={color} />,
-  settings: (color) => <SettingsIcon size={22} color={color} />,
-  overrides: (color) => <FileText size={22} color={color} />,
+  home: (color) => <Home size={20} color={color} strokeWidth={1.5} />,
+  limits: (color) => <Shield size={20} color={color} strokeWidth={1.5} />,
+  analytics: (color) => <BarChart2 size={20} color={color} strokeWidth={1.5} />,
+  settings: (color) => <SettingsIcon size={20} color={color} strokeWidth={1.5} />,
+  overrides: (color) => <FileText size={20} color={color} strokeWidth={1.5} />,
 };
 
-const ACTIVE_COLOR = '#000000';
-const INACTIVE_COLOR = '#000000';
+const ACTIVE_COLOR = colors.accent;
+const INACTIVE_COLOR = colors.textMuted;
 
 export default function BottomNav({ active }: BottomNavProps) {
   const navigation = useNavigation<any>();
@@ -46,7 +47,7 @@ export default function BottomNav({ active }: BottomNavProps) {
             onPress={isActive ? undefined : () => navigation.navigate(tab.screen)}
             activeOpacity={isActive ? 1 : 0.7}
           >
-            <View style={[styles.iconWrap, isActive && styles.iconWrapActive]}>
+            <View style={styles.iconWrap}>
               {TAB_ICONS[tab.key](color)}
             </View>
             <Text style={[styles.label, { color }]}>{tab.label}</Text>
@@ -60,33 +61,24 @@ export default function BottomNav({ active }: BottomNavProps) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    paddingTop: 8,
-    paddingHorizontal: 16,
+    backgroundColor: colors.card,
+    paddingTop: 4,
+    paddingHorizontal: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    justifyContent: 'space-around',
+    borderTopColor: colors.hairline,
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     paddingBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 8,
+    elevation: 0,
   },
-  item: { alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   iconWrap: {
-    width: 40,
-    height: 32,
-    borderRadius: 16,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: {
-    backgroundColor: '#EEF2FF',
-  },
-  label: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  label: { fontSize: 11, lineHeight: 14, fontFamily: font.medium, marginTop: 2 },
 });

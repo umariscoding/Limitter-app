@@ -33,7 +33,7 @@ async function reconcileNativeAfterReset(limits: any[]): Promise<void> {
     console.error('[PolicyFetcher] reconcile: getNativeTimerStates failed:', err);
     return;
   }
-  if (nativeStates.length === 0) return;
+  if (!Array.isArray(nativeStates) || nativeStates.length === 0) return;
 
   const nativeByPkg = new Map<string, NativeTimerState>();
   for (const t of nativeStates) {
@@ -41,7 +41,7 @@ async function reconcileNativeAfterReset(limits: any[]): Promise<void> {
     if (k) nativeByPkg.set(k, t);
   }
 
-  for (const limit of limits) {
+  for (const limit of limits || []) {
     const rawPkg = String(
       limit.app_name || limit.package_name || limit.packageName || '',
     )
@@ -136,7 +136,7 @@ function startTimersInBackground(finalLimits: any[]) {
   // are removed from native's timer list. Without this, old policies accumulate in
   // SharedPreferences and show up as extra "tracked" entries in the notification even
   // after the user deletes them (TimerStateManager.addTimers only merges, never removes).
-  stopAllTimers()
+  stopAllTimers({ keepBlocked: true })
     .catch(err => console.error('[PolicyFetcher] stopAllTimers failed:', err))
     .finally(() => {
       // Reconcile FIRST so any reset-detected timers are cleared to zero before
@@ -207,7 +207,7 @@ async function armTimers(finalLimits: any[]) {
     const pkg = limit.app_name || limit.package_name || (limit as any).packageName;
     if (!pkg) continue;
 
-    const totalSeconds = Math.max(0, limit.max_time_minutes * 60);
+    const totalSeconds = Math.max(0, (Number(limit.max_time_minutes) || 0) * 60);
     const serverUsedSec = Math.max(0, (limit.time_used_minutes || 0) * 60);
     const rawPkg = String(pkg).trim().toLowerCase();
     const usedSeconds = resolveSeedUsedSec(nativeUsedByKey, rawPkg, false, serverUsedSec);
@@ -226,7 +226,7 @@ async function armTimers(finalLimits: any[]) {
     const domain = limit.app_name || limit.package_name || (limit as any).packageName;
     if (!domain) continue;
 
-    const totalSeconds = Math.max(0, limit.max_time_minutes * 60);
+    const totalSeconds = Math.max(0, (Number(limit.max_time_minutes) || 0) * 60);
     const serverUsedSec = Math.max(0, (limit.time_used_minutes || 0) * 60);
     const rawDomain = String(domain).trim().toLowerCase();
     const usedSeconds = resolveSeedUsedSec(nativeUsedByKey, rawDomain, true, serverUsedSec);

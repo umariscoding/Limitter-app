@@ -12,7 +12,6 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import {
   Smartphone,
@@ -20,7 +19,6 @@ import {
   Tablet,
   Monitor,
   ChevronRight,
-  ChevronLeft,
   Zap,
   Shield,
   Clock,
@@ -29,8 +27,10 @@ import { useUser } from '../context/UserContext';
 import axiosService from '../services/axiosService';
 import { API } from '../config/config';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
+import BackButton from '../components/BackButton';
 import { formatPlanName } from '../utils/planRules';
+import TickBar from '../components/TickBar';
+import { colors, font, radius, tabular } from '../theme';
 
 interface ProfileData {
   account: { planCode: string };
@@ -43,13 +43,6 @@ interface ProfileData {
   overrides: { totalAvailable: number; freeOverridesPerMonth: number };
 }
 
-const PLAN_COLORS: Record<string, [string, string]> = {
-  free: ['#64748B', '#475569'],
-  pro: ['#10B981', '#059669'],
-  elite: ['#F59E0B', '#D97706'],
-  ultra_elite: ['#7C3AED', '#5B21B6'],
-};
-
 export default function ControlPlansScreen() {
   const navigation = useNavigation<any>();
   const { user } = useUser();
@@ -61,8 +54,24 @@ export default function ControlPlansScreen() {
   const fetchRef = useRef(async () => {});
   fetchRef.current = async () => {
     try {
-      const data = await axiosService.get<ProfileData>(API.AccountProfile);
-      setProfile(data);
+      const data: any = await axiosService.get<ProfileData>(API.AccountProfile);
+      if (data && typeof data === 'object') {
+        // Fill any section the API omitted so render never dereferences undefined.
+        setProfile({
+          ...data,
+          account: data.account || { planCode: 'free' },
+          devices: {
+            ...(data.devices || {}),
+            count: data.devices?.count ?? 0,
+            max: data.devices?.max ?? null,
+            list: Array.isArray(data.devices?.list) ? data.devices.list : [],
+          },
+          planLimits: data.planLimits || { maxPolicies: 0, currentPolicies: 0, customTimers: false },
+          overrides: data.overrides || { totalAvailable: 0, freeOverridesPerMonth: 0 },
+        });
+      } else {
+        setProfile(null);
+      }
     } catch {}
     finally { setLoading(false); setRefreshing(false); }
   };
@@ -72,91 +81,85 @@ export default function ControlPlansScreen() {
   const onRefresh = () => { setRefreshing(true); fetchRef.current(); };
 
   const planCode = profile?.account.planCode || 'free';
-  const planColors = PLAN_COLORS[planCode] || PLAN_COLORS.free;
   const deviceCount = profile?.devices.count || 0;
   const deviceMax = profile?.devices.max ?? -1;
-  const devicePct = deviceMax !== -1 ? Math.min(100, (deviceCount / deviceMax) * 100) : 0;
+  const devicePct = deviceMax !== -1 && deviceMax > 0 ? Math.min(100, (deviceCount / deviceMax) * 100) : 0;
+  const currentDeviceId = user?.device?.deviceId;
 
   const getDeviceIcon = (platform: string) => {
-    const p = platform.toLowerCase();
-    if (p.includes('android') || p.includes('ios') || p === 'chrome') return <Smartphone size={20} color="#10B981" />;
-    if (p.includes('tablet') || p.includes('ipad')) return <Tablet size={20} color="#10B981" />;
-    if (p.includes('mac') || p.includes('windows')) return <Laptop size={20} color="#10B981" />;
-    return <Monitor size={20} color="#10B981" />;
+    const p = String(platform || '').toLowerCase();
+    const props = { size: 18, color: colors.textSecondary, strokeWidth: 1.5 };
+    if (p.includes('android') || p.includes('ios') || p === 'chrome') return <Smartphone {...props} />;
+    if (p.includes('tablet') || p.includes('ipad')) return <Tablet {...props} />;
+    if (p.includes('mac') || p.includes('windows')) return <Laptop {...props} />;
+    return <Monitor {...props} />;
   };
+
+  const links = [
+    { icon: Shield, label: 'Manage limits', screen: 'PoliciesScreen' },
+    { icon: Zap, label: 'Upgrade plan', screen: 'SubscriptionPlansScreen' },
+    { icon: Clock, label: 'Usage analytics', screen: 'AnalyticsScreen' },
+  ];
 
   return (
     <SafeAreaView style={s.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={s.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color="#0F172A" />
-        <Text style={s.headerTitle}>Devices & Plan</Text>
-        <View style={{ width: 32 }} />
+        <BackButton />
+        <Text style={s.pageTitle}>Devices and plan</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={s.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
       >
         {loading ? (
           <View style={s.loadingWrap}>
-            <ActivityIndicator size="large" color="#10B981" />
+            <ActivityIndicator size="small" color={colors.accent} />
           </View>
         ) : profile ? (
           <>
-            <LinearGradient colors={planColors as [string, string]} style={s.planCard}>
+            <View style={s.planCard}>
               <View style={s.planRow}>
                 <View>
-                  <Text style={s.planLabel}>Current Plan</Text>
+                  <Text style={s.planLabel}>Current plan</Text>
                   <Text style={s.planName}>{formatPlanName(planCode)}</Text>
                 </View>
                 <TouchableOpacity
-                  style={s.upgradeChip}
+                  style={s.upgradeBtn}
                   onPress={() => navigation.navigate('SubscriptionPlansScreen')}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
-                  <Text style={s.upgradeChipText}>
-                    {planCode === 'elite' || planCode === 'ultra_elite' ? 'Top Plan' : 'Upgrade'}
+                  <Text style={s.upgradeBtnText}>
+                    {planCode === 'elite' || planCode === 'ultra_elite' ? 'Top plan' : 'Upgrade'}
                   </Text>
                 </TouchableOpacity>
               </View>
               <View style={s.planStatsRow}>
                 <View style={s.planStat}>
-                  <Shield size={14} color="rgba(255,255,255,0.7)" />
                   <Text style={s.planStatValue}>{profile.planLimits.maxPolicies !== -1 ? `${profile.planLimits.currentPolicies}/${profile.planLimits.maxPolicies}` : `${profile.planLimits.currentPolicies}`}</Text>
                   <Text style={s.planStatLabel}>Limits</Text>
                 </View>
+                <View style={s.statDivider} />
                 <View style={s.planStat}>
-                  <Smartphone size={14} color="rgba(255,255,255,0.7)" />
-                  <Text style={s.planStatValue}>{deviceCount}/{deviceMax === -1 ? '\u221E' : deviceMax}</Text>
-                  <Text style={s.planStatLabel}>Devices</Text>
-                </View>
-                <View style={s.planStat}>
-                  <Zap size={14} color="rgba(255,255,255,0.7)" />
-                  <Text style={s.planStatValue}>{profile.overrides.freeOverridesPerMonth === -1 ? '\u221E' : profile.overrides.totalAvailable}</Text>
+                  <Text style={s.planStatValue}>{profile.overrides.freeOverridesPerMonth === -1 ? '∞' : profile.overrides.totalAvailable}</Text>
                   <Text style={s.planStatLabel}>Overrides</Text>
                 </View>
               </View>
-            </LinearGradient>
+            </View>
 
-            <Text style={s.sectionTitle}>Device Slots</Text>
+            <Text style={s.sectionLabel}>Device slots</Text>
             <View style={s.card}>
-              <View style={s.quotaRow}>
-                <Text style={s.quotaLabel}>Used</Text>
-                <Text style={s.quotaValue}>{deviceCount} / {deviceMax === -1 ? '\u221E' : deviceMax}</Text>
+              <View style={s.figureRow}>
+                <Text style={s.figure}>{deviceCount}</Text>
+                <Text style={s.figureOf}>{` of ${deviceMax === -1 ? '∞' : deviceMax}`}</Text>
               </View>
               {deviceMax !== -1 && (
-                <View style={s.progressTrack}>
-                  <LinearGradient
-                    colors={devicePct >= 100 ? ['#EF4444', '#DC2626'] : ['#10B981', '#34D399']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[s.progressFill, { width: `${Math.max(devicePct, 4)}%` }]}
-                  />
-                </View>
+                <View style={s.bar}><TickBar fraction={(devicePct) / 100} state={devicePct >= 100 ? 'blocked' : 'ok'} /></View>
               )}
-              <Text style={s.quotaHint}>
+              <Text style={s.hint}>
                 {deviceMax === -1
                   ? 'Unlimited devices'
                   : deviceMax - deviceCount > 0
@@ -165,50 +168,44 @@ export default function ControlPlansScreen() {
               </Text>
             </View>
 
-            <Text style={s.sectionTitle}>Registered Devices</Text>
+            <Text style={s.sectionLabel}>Registered devices</Text>
             {profile.devices.list.length === 0 ? (
-              <View style={s.emptyCard}>
+              <View style={s.card}>
                 <Text style={s.emptyText}>No devices registered yet</Text>
               </View>
             ) : (
-              profile.devices.list.map(device => (
-                <View key={device.deviceId} style={s.deviceCard}>
-                  <View style={s.deviceIconWrap}>
-                    {getDeviceIcon(device.platform)}
+              <View style={s.group}>
+                {profile.devices.list.map((device, i) => (
+                  <View key={device.deviceId} style={[s.row, i > 0 && s.rowBorder]}>
+                    <View style={s.rowIcon}>{getDeviceIcon(device.platform)}</View>
+                    <View style={s.rowText}>
+                      <Text style={s.rowLabel} numberOfLines={1}>{device.deviceName}</Text>
+                      <Text style={s.rowMeta} numberOfLines={1}>{device.platform}</Text>
+                    </View>
+                    {device.deviceId === currentDeviceId ? <Text style={s.rowTag}>This device</Text> : null}
                   </View>
-                  <View style={s.deviceInfo}>
-                    <Text style={s.deviceName}>{device.deviceName}</Text>
-                    <Text style={s.devicePlatform}>{device.platform}</Text>
-                  </View>
-                  <View style={s.activeDot} />
-                </View>
-              ))
+                ))}
+              </View>
             )}
 
-            <Text style={s.sectionTitle}>Quick Actions</Text>
-            <TouchableOpacity style={s.menuCard} onPress={() => navigation.navigate('PoliciesScreen')}>
-              <Shield size={20} color="#10B981" />
-              <View style={s.menuContent}>
-                <Text style={s.menuLabel}>Manage Limits</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-            <TouchableOpacity style={s.menuCard} onPress={() => navigation.navigate('SubscriptionPlansScreen')}>
-              <Zap size={20} color="#F59E0B" />
-              <View style={s.menuContent}>
-                <Text style={s.menuLabel}>Upgrade Plan</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-            <TouchableOpacity style={s.menuCard} onPress={() => navigation.navigate('AnalyticsScreen')}>
-              <Clock size={20} color="#10B981" />
-              <View style={s.menuContent}>
-                <Text style={s.menuLabel}>Usage Analytics</Text>
-              </View>
-              <ChevronRight size={18} color="#CBD5E1" />
-            </TouchableOpacity>
-
-            <View style={{ height: 20 }} />
+            <Text style={s.sectionLabel}>Manage</Text>
+            <View style={s.group}>
+              {links.map((row, i) => {
+                const Icon = row.icon;
+                return (
+                  <TouchableOpacity
+                    key={row.screen}
+                    style={[s.row, i > 0 && s.rowBorder]}
+                    onPress={() => navigation.navigate(row.screen)}
+                    activeOpacity={0.6}
+                  >
+                    <View style={s.rowIcon}><Icon size={18} color={colors.textSecondary} strokeWidth={1.5} /></View>
+                    <Text style={[s.rowLabel, s.flex1]}>{row.label}</Text>
+                    <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </>
         ) : (
           <View style={s.loadingWrap}>
@@ -223,45 +220,41 @@ export default function ControlPlansScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  backBtn: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  scrollContent: { padding: 20 },
-  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, minHeight: 56 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  loadingWrap: { alignItems: 'center', paddingTop: 60 },
+  flex1: { flex: 1 },
 
-  planCard: { borderRadius: 20, padding: 20, marginBottom: 20 },
-  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  planLabel: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
-  planName: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
-  upgradeChip: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
-  upgradeChipText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
-  planStatsRow: { flexDirection: 'row', gap: 10 },
-  planStat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: 10, alignItems: 'center', gap: 4 },
-  planStatValue: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  planStatLabel: { fontSize: 10, color: 'rgba(255,255,255,0.6)', fontWeight: '600' },
+  planCard: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 16 },
+  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  planLabel: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  planName: { fontFamily: font.medium, fontSize: 24, lineHeight: 30, color: colors.text },
+  upgradeBtn: { height: 36, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
+  upgradeBtnText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  planStatsRow: { flexDirection: 'row', marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.hairline },
+  planStat: { flex: 1, alignItems: 'center' },
+  statDivider: { width: 1, backgroundColor: colors.hairline },
+  planStatValue: { fontFamily: font.monoMedium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
+  planStatLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
 
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10, marginTop: 8 },
+  sectionLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 24, marginBottom: 8, paddingHorizontal: 4 },
 
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
-  quotaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  quotaLabel: { fontSize: 14, fontWeight: '600', color: '#475569' },
-  quotaValue: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
-  progressTrack: { height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden', marginBottom: 8 },
-  progressFill: { height: '100%', borderRadius: 4 },
-  quotaHint: { fontSize: 12, color: '#94A3B8', fontWeight: '500' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 16 },
+  figureRow: { flexDirection: 'row', alignItems: 'baseline' },
+  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  bar: { marginTop: 12 },
+  hint: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 12 },
+  emptyText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 
-  emptyCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
-  emptyText: { fontSize: 14, color: '#94A3B8', fontWeight: '500' },
-
-  deviceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 8, gap: 12, shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
-  deviceIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
-  deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  devicePlatform: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
-  activeDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#10B981' },
-
-  menuCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', padding: 16, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: '#E8ECF4', gap: 14 },
-  menuContent: { flex: 1 },
-  menuLabel: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
+  group: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  rowIcon: { width: 20, alignItems: 'center' },
+  rowText: { flex: 1 },
+  rowLabel: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
+  rowMeta: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  rowTag: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
 });

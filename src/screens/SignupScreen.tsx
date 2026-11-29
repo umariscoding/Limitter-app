@@ -4,19 +4,18 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   Keyboard,
   StatusBar,
-} from "react-native";
+  Image, ActivityIndicator } from "react-native";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
-import { BaseButton, TextInput, Toast } from "../../components";
-import { Image } from "react-native";
+import { TextInput, Toast } from "../../components";
+import { colors, font, radius } from "../theme";
 import { useNavigation } from "@react-navigation/native";
 import { signUp } from "../auth/firebaseAuthService";
 import { logAnalyticsEvent } from "../services/analyticsService";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { friendlyAuthMessage } from "../auth/authErrors";
 
 const logo = require("../assets/logo.png");
 
@@ -27,7 +26,10 @@ const SignupScreen: React.FC = () => {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  type FieldKey = "email" | "password" | "confirm" | "form";
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const setFieldError = (key: FieldKey, message: string) => setErrors({ [key]: message });
+  const clearError = (key: FieldKey) => setErrors(prev => (prev[key] ? {} : prev));
   const [showToast, setShowToast] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,11 +43,12 @@ const SignupScreen: React.FC = () => {
   };
 
   const handleSignup = async () => {
-    setError(null);
-    if (!email || !password) { setError("Email and password are required"); return; }
+    setErrors({});
+    if (!email.trim()) { setFieldError("email", "Enter your email address"); return; }
+    if (!password) { setFieldError("password", "Create a password"); return; }
     const passwordError = validatePassword(password);
-    if (passwordError) { setError(passwordError); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match"); return; }
+    if (passwordError) { setFieldError("password", passwordError); return; }
+    if (password !== confirmPassword) { setFieldError("confirm", "Passwords do not match"); return; }
 
     Keyboard.dismiss();
     setIsLoading(true);
@@ -57,72 +60,98 @@ const SignupScreen: React.FC = () => {
       setTimeout(() => { navigation.navigate("VerifyEmail", { email: email.trim() }); }, 1500);
     } catch (err: any) {
       const code = err?.code || "";
-      if (code === "auth/email-already-in-use") setError("An account with this email already exists");
-      else if (code === "auth/weak-password") setError("Password is too weak. Use at least 8 characters with uppercase, lowercase, number, and special character.");
-      else if (code === "auth/invalid-email") setError("Invalid email address");
-      else setError(err?.message || "Signup failed");
+      if (code === "auth/email-already-in-use") setFieldError("email", "An account with this email already exists");
+      else if (code === "auth/weak-password") setFieldError("password", "Password is too weak. Use 8 or more characters with upper and lower case letters, a number and a symbol.");
+      else if (code === "auth/invalid-email") setFieldError("email", "Enter a valid email address");
+      else setFieldError("form", friendlyAuthMessage(err, "Couldn't create your account. Please try again."));
     } finally { setIsLoading(false); }
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#059669" />
-      <Toast visible={showToast} message="Account created! Check your email to verify." onHide={() => setShowToast(false)} type="success" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <LinearGradient colors={["#059669", "#10B981"]} style={[styles.headerGradient, { paddingTop: insets.top + 40 }]}>
-            <View style={styles.iconCircle}>
-              <Image source={logo} style={styles.logoImg} resizeMode="contain" />
-            </View>
-            <Text style={styles.headerTitle}>Create Account</Text>
-            <Text style={styles.headerSubtitle}>Start managing your screen time</Text>
-          </LinearGradient>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+      <Toast visible={showToast} message="Account created. Check your email to verify." onHide={() => setShowToast(false)} type="success" />
+      <View style={styles.flex}>
+        <KeyboardAwareScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 32 }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.brandRow}>
+            <Image source={logo} style={styles.logoImg} resizeMode="contain" />
+            <Text style={styles.appName}>Limitter</Text>
+          </View>
+          <Text style={styles.pageTitle}>Create account</Text>
+          <Text style={styles.statement}>Set daily time limits on your apps and websites.</Text>
 
-          <View style={styles.formCard}>
-            <TextInput label="Name" placeholder="Enter your name" value={name} onChangeText={setName} autoCapitalize="words" />
-            <TextInput label="Email Address" placeholder="Enter your email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-            <TextInput label="Password" placeholder="Create a password" value={password} onChangeText={setPassword} secureTextEntry />
-            <TextInput label="Confirm Password" placeholder="Repeat your password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry error={error || undefined} />
+          <View style={styles.form}>
+            <Text style={styles.label}>Name</Text>
+            <TextInput placeholder="Enter your name" placeholderTextColor={colors.textMuted} style={styles.input} value={name} onChangeText={setName} autoCapitalize="words" />
+            <Text style={styles.label}>Email address</Text>
+            <TextInput placeholder="Enter your email" placeholderTextColor={colors.textMuted} style={styles.input} value={email} onChangeText={(v) => { setEmail(v); clearError("email"); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={errors.email} />
+            <Text style={styles.label}>Password</Text>
+            <TextInput placeholder="Create a password" placeholderTextColor={colors.textMuted} style={styles.input} value={password} onChangeText={(v) => { setPassword(v); clearError("password"); }} secureTextEntry error={errors.password} />
+            <Text style={styles.label}>Confirm password</Text>
+            <TextInput placeholder="Repeat your password" placeholderTextColor={colors.textMuted} style={styles.input} value={confirmPassword} onChangeText={(v) => { setConfirmPassword(v); clearError("confirm"); }} secureTextEntry error={errors.confirm} />
+            {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
 
-            <BaseButton variant="primary" fullWidth onPress={handleSignup} disabled={isLoading} style={styles.signupButton}>
-              {isLoading ? "Creating account..." : "Create Account"}
-            </BaseButton>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={handleSignup}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              {isLoading ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.primaryBtnText}>Create account</Text>}
+            </TouchableOpacity>
+
+            <GoogleSignInButton
+              label="Sign up with Google"
+              trackAsSignup
+              onStart={() => setErrors({})}
+              onError={(m: string) => setFieldError("form", m)}
+            />
           </View>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate("Login")} activeOpacity={0.6}>
-              <Text style={styles.loginText}>Sign In</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("Login")} activeOpacity={0.7}>
+              <Text style={styles.footerLink}>Sign in</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Header gradient scrolls with content — this fixed strip keeps the
-          true status-bar row colored regardless of scroll position. */}
-      <View pointerEvents="none" style={[styles.statusBarFill, { height: insets.top }]} />
+        </KeyboardAwareScrollView>
+      </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  statusBarFill: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#059669" },
+  container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 8 },
 
-  headerGradient: { alignItems: "center", paddingTop: 40, paddingBottom: 36 },
-  iconCircle: { width: 64, height: 64, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", marginBottom: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden" },
-  logoImg: { width: 46, height: 46 },
-  headerTitle: { fontSize: 26, fontWeight: "900", color: "#FFFFFF" },
-  headerSubtitle: { fontSize: 14, color: "rgba(255,255,255,0.7)", marginTop: 4, fontWeight: "500" },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 32 },
+  logoImg: { width: 48, height: 48, borderRadius: radius.md },
+  appName: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
+  pageTitle: { fontSize: 28, lineHeight: 34, fontFamily: font.medium, color: colors.text },
+  statement: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4 },
 
-  formCard: { backgroundColor: "#FFFFFF", marginHorizontal: 20, marginTop: -16, borderRadius: 24, padding: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 5 },
-  signupButton: { marginTop: 16, marginBottom: 8 },
+  form: { marginTop: 32 },
+  label: { fontSize: 14, lineHeight: 20, fontFamily: font.medium, color: colors.textSecondary, marginBottom: 8 },
+  input: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.raised,
+    color: colors.text,
+    fontSize: 15,
+    fontFamily: font.regular,
+  },
+  formError: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
+
+  primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  primaryBtnText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
+  btnDisabled: { opacity: 0.5 },
 
   footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: "auto", paddingVertical: 24 },
-  footerText: { color: "#64748B", fontSize: 14 },
-  loginText: { color: "#10B981", fontWeight: "800", fontSize: 14 },
+  footerText: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
+  footerLink: { color: colors.text, fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
 });
 
 export default SignupScreen;

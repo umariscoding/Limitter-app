@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { WeeklyUsagePoint } from '../context/UsageContext';
+import { colors, font, radius, tabular } from '../theme';
 
 interface WeeklyUsageGraphProps {
   title?: string;
@@ -27,7 +28,7 @@ interface WeeklyUsageGraphProps {
  *   600        → "10h"
  */
 const formatBarLabel = (mins: number): string => {
-  if (!mins || mins <= 0) return '–';
+  if (!mins || mins <= 0) return '0m';
 
   const totalSeconds = Math.round(mins * 60);
 
@@ -57,7 +58,7 @@ const BAR_MAX_HEIGHT = 130;
 const BAR_MIN_VISIBLE = 6; // minimum height for non-zero bars so they're always tappable/visible
 
 function WeeklyUsageGraphImpl({
-  title = '7-Day Usage',
+  title = '7-day usage',
   data,
   todayIndex = -1,
   isLoading = false,
@@ -67,9 +68,9 @@ function WeeklyUsageGraphImpl({
   const bars = useMemo(() => {
     const source = Array.isArray(data) ? data : [];
     return source.map((item, idx) => ({
-      key: item.dateKey || `day-${idx}`,
-      label: item.label || '',
-      minutes: Math.max(0, Number(item.totalMinutes ?? 0)),
+      key: item?.dateKey || `day-${idx}`,
+      label: item?.label || '',
+      minutes: Math.max(0, Number(item?.totalMinutes ?? 0)) || 0,
       isToday: idx === todayIndex,
     }));
   }, [data, todayIndex]);
@@ -92,7 +93,7 @@ function WeeklyUsageGraphImpl({
       <View style={s.headerRow}>
         <Text style={s.title}>{title}</Text>
         {!!onRefresh && (
-          <TouchableOpacity onPress={onRefresh} style={s.refreshBtn}>
+          <TouchableOpacity onPress={onRefresh} style={s.refreshBtn} activeOpacity={0.7} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
             <Text style={s.refreshText}>Refresh</Text>
           </TouchableOpacity>
         )}
@@ -122,7 +123,7 @@ function WeeklyUsageGraphImpl({
               </Text>
 
               {/* Bar track + fill */}
-              <View style={[s.barTrack, bar.isToday && s.barTrackToday]}>
+              <View style={s.barTrack}>
                 <View
                   style={[
                     s.barFill,
@@ -150,11 +151,11 @@ function WeeklyUsageGraphImpl({
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.hairline,
   },
   headerRow: {
     flexDirection: 'row',
@@ -163,38 +164,42 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
+    fontSize: 17,
+    lineHeight: 24,
+    fontFamily: font.medium,
+    color: colors.text,
   },
   refreshBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#EEF2FF',
+    paddingVertical: 4,
   },
   refreshText: {
-    color: '#4338CA',
-    fontWeight: '700',
-    fontSize: 12,
+    color: colors.textSecondary,
+    fontFamily: font.medium,
+    fontSize: 13,
+    lineHeight: 18,
   },
   loadingText: {
     marginTop: 8,
-    color: '#64748B',
-    fontWeight: '600',
+    color: colors.textMuted,
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 18,
   },
   errorText: {
-    color: '#B91C1C',
+    color: colors.negative,
     fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 10,
+    lineHeight: 16,
+    fontFamily: font.regular,
+    marginBottom: 12,
   },
   scaleHint: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#CBD5E1',
+    fontSize: 11,
+    lineHeight: 14,
+    fontFamily: font.regular,
+    color: colors.textMuted,
     textAlign: 'right',
-    marginBottom: 6,
+    marginBottom: 8,
+    ...tabular,
   },
   graphContainer: {
     flexDirection: 'row',
@@ -208,50 +213,48 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   barValue: {
-    fontSize: 9,
-    fontWeight: '600',
-    color: '#94A3B8',
+    fontSize: 11,
+    lineHeight: 14,
+    fontFamily: font.regular,
+    color: colors.textMuted,
     marginBottom: 4,
+    ...tabular,
   },
   barValueToday: {
-    color: '#4338CA',
-    fontWeight: '800',
-    fontSize: 10,
+    color: colors.accent,
+    fontFamily: font.medium,
   },
   barTrack: {
-    width: 28,
+    width: 24,
     height: BAR_MAX_HEIGHT,
-    borderRadius: 8,
-    backgroundColor: '#F1F5F9',
+    borderRadius: radius.sm,
+    backgroundColor: colors.raised,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
-  barTrackToday: {
-    borderWidth: 1.5,
-    borderColor: '#6366F1',
-  },
   barFill: {
     width: '100%',
-    borderRadius: 8,
+    borderRadius: radius.sm,
   },
   barFillNormal: {
-    backgroundColor: '#C7D2FE',
+    backgroundColor: colors.hairlineStrong,
   },
   barFillToday: {
-    backgroundColor: '#6366F1',
+    backgroundColor: colors.accent,
   },
   barFillEmpty: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.hairline,
   },
   dayLabel: {
-    marginTop: 6,
+    marginTop: 8,
     fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
+    lineHeight: 14,
+    fontFamily: font.regular,
+    color: colors.textMuted,
   },
   dayLabelToday: {
-    color: '#4338CA',
-    fontWeight: '800',
+    color: colors.text,
+    fontFamily: font.medium,
   },
 });
 

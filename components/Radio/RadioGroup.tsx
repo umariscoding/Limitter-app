@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { colors, font } from '../../src/theme';
 
 export interface RadioOption {
   label: string;
@@ -30,7 +31,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   return (
     <View style={style}>
       <View style={orientation === 'vertical' ? styles.verticalContainer : styles.horizontalContainer}>
-        {options.map((option) => {
+        {(options || []).map((option) => {
           const isChecked = value === option.value;
           return (
             <TouchableOpacity
@@ -68,34 +69,32 @@ const styles = StyleSheet.create({
   optionContainer: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 4,
   },
   disabled: {
     opacity: 0.5,
   },
   radioCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: '#d1d5db',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.hairlineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
-    backgroundColor: '#ffffff',
+    marginTop: 1,
+    backgroundColor: colors.card,
   },
   radioChecked: {
-    borderColor: '#10B981',
-    backgroundColor: '#10B981',
+    borderColor: colors.accent,
   },
   radioError: {
-    borderColor: '#EF4444',
+    borderColor: colors.negative,
   },
   radioInnerCircle: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#ffffff',
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.accent,
   },
   textContainer: {
     marginLeft: 12,
@@ -103,20 +102,25 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#0F172A',
+    lineHeight: 22,
+    fontFamily: font.regular,
+    color: colors.text,
   },
   labelChecked: {
-    color: '#0F172A',
+    fontFamily: font.medium,
   },
   description: {
-    fontSize: 14,
-    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: font.regular,
+    color: colors.textMuted,
     marginTop: 2,
   },
   errorText: {
     marginTop: 6,
     fontSize: 12,
-    color: '#ef4444',
+    lineHeight: 16,
+    fontFamily: font.regular,
+    color: colors.negative,
   },
 });

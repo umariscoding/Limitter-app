@@ -1,5 +1,7 @@
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, TouchableWithoutFeedback } from 'react-native';
+import { X } from 'lucide-react-native';
+import { colors, font, radius } from '../../src/theme';
 
 export interface BaseModalProps {
   isOpen: boolean;
@@ -36,7 +38,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
               {/* Header */}
               {(title || subtitle || headerLabel || showCloseButton) && (
                 <View style={styles.header}>
-                  <View style={styles.headerTop}><View style={styles.titleContainer}>{headerLabel && <Text style={styles.headerLabel}>{headerLabel}</Text>}{title && (typeof title === 'string' || Array.isArray(title)) ? (<Text style={styles.title}>{title}</Text>) : (title)}</View>{showCloseButton && (<TouchableOpacity onPress={onClose} style={styles.closeBtn}><Text style={styles.closeBtnText}>✕</Text></TouchableOpacity>)}</View>
+                  <View style={styles.headerTop}><View style={styles.titleContainer}>{headerLabel && <Text style={styles.headerLabel}>{headerLabel}</Text>}{title && (typeof title === 'string' || Array.isArray(title)) ? (<Text style={styles.title}>{title}</Text>) : (title)}</View>{showCloseButton && (<TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}><X size={18} color={colors.textSecondary} strokeWidth={1.5} /></TouchableOpacity>)}</View>
                   {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
                 </View>
               )}
@@ -56,7 +58,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -64,20 +66,22 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.hairline,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 6,
   },
   header: {
     padding: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: colors.hairline,
   },
   headerTop: {
     flexDirection: 'row',
@@ -89,29 +93,32 @@ const styles = StyleSheet.create({
   },
   headerLabel: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#2563eb',
-    textTransform: 'uppercase',
+    lineHeight: 16,
+    fontFamily: font.regular,
+    color: colors.textMuted,
     marginBottom: 4,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
+    fontSize: 17,
+    lineHeight: 24,
+    fontFamily: font.medium,
+    color: colors.text,
   },
   closeBtn: {
-    padding: 4,
-    marginLeft: 16,
-  },
-  closeBtnText: {
-    fontSize: 20,
-    color: '#9ca3af',
-    fontWeight: '500',
+    width: 44,
+    height: 44,
+    marginTop: -10,
+    marginRight: -12,
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   subtitle: {
-    marginTop: 6,
+    marginTop: 4,
     fontSize: 14,
-    color: '#6b7280',
+    lineHeight: 20,
+    fontFamily: font.regular,
+    color: colors.textSecondary,
   },
   body: {
     padding: 20,

@@ -26,7 +26,17 @@ export const PolicyContextProvider: React.FC<{ children: ReactNode }> = ({ child
   const [lastFetchedAt, setLastFetchedAt] = useState(0);
 
   const policies = useMemo(() => {
-    return httpPolicies.map(policy => selectPolicyState(rtdbLocks, manualLocks, policy));
+    if (!Array.isArray(httpPolicies)) return [];
+    const locks = rtdbLocks && typeof rtdbLocks === 'object' ? rtdbLocks : {};
+    const markers = manualLocks && typeof manualLocks === 'object' ? manualLocks : {};
+    return httpPolicies.map(policy => {
+      try {
+        return selectPolicyState(locks, markers, policy);
+      } catch (err) {
+        console.warn('[PolicyContext] selectPolicyState failed:', err);
+        return policy;
+      }
+    });
   }, [httpPolicies, rtdbLocks, manualLocks]);
 
   const setIsLoadingRef = useRef(setIsLoading);

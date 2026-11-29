@@ -7,14 +7,19 @@ import {
   Modal,
   TextInput,
   FlatList,
-  Platform,
-} from 'react-native';
+  ScrollView, Dimensions } from 'react-native';
+import { Check, Lock } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getInstalledApps, getCachedApps, InstalledApp } from '../services/appListService';
 import { filterInstalledApps } from '../helpers/helper';
 import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from './AppAlert';
-import TimeOfDayPicker from './TimeOfDayPicker';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
+import AppIcon from './AppIcon';
+import BottomSheetModal from './BottomSheetModal';
+import { useDayStart } from '../hooks/useDayStart';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
+import { colors, font, radius, tabular } from '../theme';
 interface PlanLimitsData {
   planCode: string;
   maxPolicies: number;
@@ -32,6 +37,23 @@ interface CreateLimitModalProps {
 }
 
 const CATEGORIES = ['Social Media', 'Video Streaming', 'Gaming', 'Productivity', 'Education'];
+
+function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <View style={s.segTrack}>
+      {options.map(o => (
+        <TouchableOpacity
+          key={o.key}
+          activeOpacity={0.8}
+          style={[s.segItem, value === o.key && s.segItemActive]}
+          onPress={() => onChange(o.key)}
+        >
+          <Text style={[s.segText, value === o.key && s.segTextActive]}>{o.label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
 
 export default function CreateLimitModal({ visible, onClose, onSubmit, existingTargetKeys, planLimits }: CreateLimitModalProps) {
   const [targetType, setTargetType] = useState<'app' | 'category' | 'website'>('app');
@@ -51,7 +73,6 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
   const [clockHour, setClockHour] = useState('12');
   const [clockMinute, setClockMinute] = useState('00');
   const [clockPeriod, setClockPeriod] = useState<'AM' | 'PM'>('PM');
-  const [endTime, setEndTime] = useState('00:00');
 
 
   useEffect(() => {
@@ -100,7 +121,6 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
     setClockHour('12');
     setClockMinute('00');
     setClockPeriod('PM');
-    setEndTime('00:00');
   };
 
   const handleSubmit = () => {
@@ -108,7 +128,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
       const normalized = createWebsiteUrl.trim().toLowerCase()
         .replace(/^(https?:\/\/)?(www\.)?/, '').replace(/\/.*$/, '');
       if (existingTargetKeys.has(`website:${normalized}`)) {
-        showAlert('Already Added', 'A limit for this website already exists.');
+        showAlert('Already added', 'A limit for this website already exists.');
         return;
       }
     }
@@ -118,7 +138,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
       createCategory, createWebsiteUrl,
       hours, minutes, seconds, singleTimerValue, singleTimerUnit,
       clockHour, clockMinute, clockPeriod,
-      dailyResetTimeLocal: endTime,
+      dailyResetTimeLocal: dayStart.time,
       endTimeHHMM: '',
       endTimeDay: 'today' as const,
     };
@@ -127,219 +147,211 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
     onSubmit(state);
   };
 
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
+
+  const lockedTimer = !!planLimits && !planLimits.customTimers;
+  const planName = planLimits ? String(planLimits.planCode || '').charAt(0).toUpperCase() + String(planLimits.planCode || '').slice(1).toLowerCase() : '';
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={s.overlay}>
-        <View style={s.card}>
-          <View style={s.titleRow}>
-            <Text style={s.title}>Create Limit</Text>
-            {planLimits?.maxPolicies !== -1 && planLimits?.maxPolicies !== undefined && (
-              <Text style={s.limitCounter}>
-                {planLimits.currentPolicies}/{planLimits.maxPolicies}
-              </Text>
-            )}
-          </View>
-          <Text style={s.subTitle}>Target Type</Text>
-          <View style={s.selectorRow}>
-            <TouchableOpacity
-              style={[s.selectorBtn, targetType === 'app' && s.selectorBtnActive]}
-              onPress={() => setTargetType('app')}
-            >
-              <Text style={[s.selectorBtnText, targetType === 'app' && s.selectorBtnTextActive]}>App</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[s.selectorBtn, targetType === 'website' && s.selectorBtnActive]}
-              onPress={() => setTargetType('website')}
-            >
-              <Text style={[s.selectorBtnText, targetType === 'website' && s.selectorBtnTextActive]}>Website</Text>
-            </TouchableOpacity>
-          </View>
+    <BottomSheetModal visible={visible} onRequestClose={onClose}>
+        <View style={[s.sheet, { maxHeight: (Dimensions.get('window').height - keyboardHeight) * 0.92, paddingBottom: keyboardHeight ? 12 : Math.max(insets.bottom, 16) }]}>
+          <View style={s.handle} />
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+            <View style={s.titleRow}>
+              <Text style={s.title}>New limit</Text>
+              {planLimits?.maxPolicies !== -1 && planLimits?.maxPolicies !== undefined && (
+                <Text style={s.limitCounter}>
+                  {`${planLimits.currentPolicies} of ${planLimits.maxPolicies} used`}
+                </Text>
+              )}
+            </View>
 
-          {targetType === 'app' ? (
-            <>
-              <TextInput
-                value={appSearch}
-                onChangeText={text => {
-                  setAppSearch(text);
-                  setCreateAppName('');
-                  setSelectedInstalledApp(null);
-                }}
-                placeholder="Search app (e.g. instagram)"
-                style={s.input}
-                placeholderTextColor="#94A3B8"
-              />
-              <Text style={s.availableText}>
-                Showing {filteredApps.length} of {installedAppsList.length} installed apps
-              </Text>
-              <FlatList
-                data={filteredApps}
-                keyExtractor={item => item.packageName}
-                style={s.suggestionList}
-                nestedScrollEnabled
-                renderItem={({ item: app }) => (
+            <Text style={s.label}>Limit for</Text>
+            <Segmented
+              options={[{ key: 'app', label: 'App' }, { key: 'website', label: 'Website' }]}
+              value={targetType === 'category' ? 'app' : (targetType as 'app' | 'website')}
+              onChange={setTargetType as any}
+            />
+
+            {targetType === 'app' ? (
+              <View style={s.group}>
+                <TextInput
+                  value={appSearch}
+                  onChangeText={text => {
+                    setAppSearch(text);
+                    setCreateAppName('');
+                    setSelectedInstalledApp(null);
+                  }}
+                  placeholder="Search apps"
+                  style={s.input}
+                  placeholderTextColor={colors.textMuted}
+                />
+                <Text style={s.caption}>{`${filteredApps.length} of ${installedAppsList.length} installed apps`}</Text>
+                <FlatList
+                  data={filteredApps}
+                  keyExtractor={item => item.packageName}
+                  style={s.suggestionList}
+                  nestedScrollEnabled
+                  renderItem={({ item: app, index }) => (
+                    <TouchableOpacity
+                      style={[
+                        s.suggestionItem,
+                        index < filteredApps.length - 1 && s.suggestionBorder,
+                        selectedInstalledApp?.packageName === app.packageName && s.suggestionItemActive,
+                      ]}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        setCreateAppName(app.packageName);
+                        setAppSearch(app.appName);
+                        setSelectedInstalledApp(app);
+                      }}
+                    >
+                      <AppIcon packageName={app.packageName} name={app.appName} type="app" size={32} />
+                      <Text style={s.suggestionText} numberOfLines={1}>{app.appName}</Text>
+                      {selectedInstalledApp?.packageName === app.packageName ? <Check size={16} color={colors.accent} strokeWidth={1.5} /> : null}
+                    </TouchableOpacity>
+                  )}
+                  ListHeaderComponent={loadingApps ? <Text style={s.loadingAppsText}>Loading apps</Text> : null}
+                  ListEmptyComponent={!loadingApps ? <Text style={s.emptyAppsText}>No apps found</Text> : null}
+                />
+              </View>
+            ) : targetType === 'category' ? (
+              <View style={[s.group, s.categoryWrap]}>
+                {CATEGORIES.map(cat => (
                   <TouchableOpacity
-                    style={s.suggestionItem}
-                    onPress={() => {
-                      setCreateAppName(app.packageName);
-                      setAppSearch(app.appName);
-                      setSelectedInstalledApp(app);
-                    }}
+                    key={cat}
+                    style={[s.categoryChip, createCategory === cat && s.categoryChipActive]}
+                    onPress={() => setCreateCategory(cat)}
                   >
-                    <Text style={s.suggestionText}>{app.appName}</Text>
+                    <Text style={[s.categoryChipText, createCategory === cat && s.categoryChipTextActive]}>{cat}</Text>
                   </TouchableOpacity>
-                )}
-                ListHeaderComponent={loadingApps ? <Text style={s.loadingAppsText}>Loading apps...</Text> : null}
-                ListEmptyComponent={!loadingApps ? <Text style={s.emptyAppsText}>No apps found</Text> : null}
-              />
-            </>
-          ) : targetType === 'category' ? (
-            <View style={s.categoryWrap}>
-              {CATEGORIES.map(cat => (
-                <TouchableOpacity
-                  key={cat}
-                  style={[s.categoryChip, createCategory === cat && s.categoryChipActive]}
-                  onPress={() => setCreateCategory(cat)}
-                >
-                  <Text style={[s.categoryChipText, createCategory === cat && s.categoryChipTextActive]}>{cat}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <>
-              <TextInput
-                value={createWebsiteUrl}
-                onChangeText={setCreateWebsiteUrl}
-                placeholder="Website URL (e.g. youtube.com)"
-                style={s.input}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholderTextColor="#94A3B8"
-              />
-            </>
-          )}
+                ))}
+              </View>
+            ) : (
+              <View style={s.group}>
+                <TextInput
+                  value={createWebsiteUrl}
+                  onChangeText={setCreateWebsiteUrl}
+                  placeholder="youtube.com"
+                  style={s.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholderTextColor={colors.textMuted}
+                />
+              </View>
+            )}
 
-          <Text style={s.subTitle}>Timer Type</Text>
-          {planLimits && !planLimits.customTimers && (
-            <View style={s.planRestrictionBanner}>
-              <Text style={s.planRestrictionText}>
-                {planLimits.planCode.toUpperCase()} plan: fixed 60-minute timer only. Upgrade for custom timers.
-              </Text>
-            </View>
-          )}
-          {(!planLimits || planLimits.customTimers) && (
-            <View style={s.selectorRow}>
-              {(['combined', 'clock'] as const).map(t => (
-                <TouchableOpacity
-                  key={t}
-                  style={[s.selectorBtn, timerType === t && s.selectorBtnActive]}
-                  onPress={() => setTimerType(t)}
-                >
-                  <Text style={[s.selectorBtnText, timerType === t && s.selectorBtnTextActive]}>
-                    {t === 'combined' ? 'Duration' : 'Schedule Time'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {planLimits && !planLimits.customTimers ? null : timerType === 'combined' ? (
-            <View style={s.timeRow}>
-              {[{ label: 'Hours', val: hours, set: setHours }, { label: 'Minutes', val: minutes, set: setMinutes }].map(f => (
-                <View key={f.label} style={s.timeBox}>
-                  <Text style={s.timeLabel}>{f.label}</Text>
-                  <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} placeholder="0" placeholderTextColor="#CBD5E1" />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <>
-              <View style={s.timeRow}>
-                {[{ label: 'HH', val: clockHour, set: setClockHour }, { label: 'MM', val: clockMinute, set: setClockMinute }].map(f => (
-                  <View key={f.label} style={s.timeBox}>
-                    <Text style={s.timeLabel}>{f.label}</Text>
-                    <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} />
+            <Text style={[s.label, s.sectionGap]}>Daily time</Text>
+            {lockedTimer ? (
+              <View style={s.noteRow}>
+                <Lock size={16} color={colors.textMuted} strokeWidth={1.5} />
+                <Text style={s.noteText}>{`${planName} plan uses a fixed 60-minute timer. Upgrade for custom timers.`}</Text>
+              </View>
+            ) : (
+              <>
+                <Segmented
+                  options={[{ key: 'combined', label: 'Duration' }, { key: 'clock', label: 'Until a time' }]}
+                  value={timerType as 'combined' | 'clock'}
+                  onChange={setTimerType as any}
+                />
+                {timerType === 'combined' ? (
+                  <View style={[s.timeRow, s.group]}>
+                    {[{ label: 'Hours', val: hours, set: setHours }, { label: 'Minutes', val: minutes, set: setMinutes }].map(f => (
+                      <View key={f.label} style={s.timeBox}>
+                        <Text style={s.timeLabel}>{f.label}</Text>
+                        <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} placeholder="0" placeholderTextColor={colors.textMuted} />
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-              <View style={s.selectorRow}>
-                {(['AM', 'PM'] as const).map(period => (
-                  <TouchableOpacity key={period} style={[s.selectorBtn, clockPeriod === period && s.selectorBtnActive]} onPress={() => setClockPeriod(period)}>
-                    <Text style={[s.selectorBtnText, clockPeriod === period && s.selectorBtnTextActive]}>{period}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </>
-          )}
-          <Text style={s.endTimeHelp}>You'll be blocked after this limit</Text>
-          <Text style={s.subTitle}>Reset Time</Text>
-          <Text style={s.endTimeHelp}>Your limit resets daily at this time. Currently set to {formatHHMMtoAMPM(endTime)}.</Text>
-          <TimeOfDayPicker
-            value={endTime}
-            onChange={setEndTime}
-            format="12h"
-            showNextPreview={false}
-          />
-          <View style={{ height: 10 }} />
-
-          {/* <View style={s.targetBox}>
-            <Text style={s.targetText}>
-              {targetType === 'app' ? (selectedInstalledApp?.appName || appSearch || 'No app selected')
-                : targetType === 'category' ? createCategory || 'No category selected'
-                  : createWebsiteUrl || 'No website selected'}
+                ) : (
+                  <View style={s.group}>
+                    <View style={s.timeRow}>
+                      {[{ label: 'Hour', val: clockHour, set: setClockHour }, { label: 'Minute', val: clockMinute, set: setClockMinute }].map(f => (
+                        <View key={f.label} style={s.timeBox}>
+                          <Text style={s.timeLabel}>{f.label}</Text>
+                          <TextInput value={f.val} onChangeText={f.set} keyboardType="number-pad" style={s.timeInput} />
+                        </View>
+                      ))}
+                    </View>
+                    <View style={s.group}>
+                      <Segmented
+                        options={[{ key: 'AM', label: 'AM' }, { key: 'PM', label: 'PM' }]}
+                        value={clockPeriod as 'AM' | 'PM'}
+                        onChange={setClockPeriod as any}
+                      />
+                    </View>
+                  </View>
+                )}
+              </>
+            )}
+            <Text style={[s.caption, s.captionAfter]}>
+              {`You'll be blocked once this time is used. The count starts over every day at ${formatHHMMtoAMPM(dayStart.time)}.`}
             </Text>
-          </View> */}
+          </ScrollView>
 
           <View style={s.actions}>
-            <TouchableOpacity style={[s.actionBtn, s.cancelBtn]} onPress={onClose}>
+            <TouchableOpacity style={[s.actionBtn, s.cancelBtn]} onPress={onClose} activeOpacity={0.85}>
               <Text style={s.cancelText}>Cancel</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[s.actionBtn, s.createBtn]} onPress={handleSubmit}>
-              <Text style={s.createText}>Create</Text>
+            <TouchableOpacity style={[s.actionBtn, s.createBtn]} onPress={handleSubmit} activeOpacity={0.85}>
+              <Text style={s.createText}>Create limit</Text>
             </TouchableOpacity>
           </View>
         </View>
-      </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', paddingHorizontal: 20 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
-  limitCounter: { fontSize: 13, fontWeight: '700', color: '#10B981', backgroundColor: '#EEF2FF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
-  planRestrictionBanner: { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', borderRadius: 8, padding: 10, marginBottom: 10 },
-  planRestrictionText: { fontSize: 12, color: '#92400E', fontWeight: '600' },
-  subTitle: { color: '#334155', fontWeight: '700', marginBottom: 8, marginTop: 4 },
-  endTimeHelp: { fontSize: 12, color: '#64748B', marginBottom: 8 },
-  selectorRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  selectorBtn: { flex: 1, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingVertical: 9, alignItems: 'center', backgroundColor: '#F8FAFC' },
-  selectorBtnActive: { borderColor: '#10B981', backgroundColor: '#EEF2FF' },
-  selectorBtnText: { color: '#475569', fontWeight: '600', fontSize: 12 },
-  selectorBtnTextActive: { color: '#10B981' },
-  input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 12 : 10, fontSize: 14, color: '#0F172A', marginBottom: 10, backgroundColor: '#F8FAFC' },
-  availableText: { color: '#64748B', fontSize: 11, marginBottom: 6 },
-  suggestionList: { maxHeight: 180, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, backgroundColor: '#FFFFFF' },
-  suggestionItem: { paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  suggestionText: { color: '#0F172A', fontSize: 14, fontWeight: '500' },
-  loadingAppsText: { color: '#64748B', fontSize: 13, textAlign: 'center', padding: 12, fontWeight: '600' },
-  emptyAppsText: { color: '#94A3B8', fontSize: 12, textAlign: 'center', paddingVertical: 12 },
-  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  categoryChip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#F8FAFC' },
-  categoryChipActive: { borderColor: '#10B981', backgroundColor: '#EEF2FF' },
-  categoryChipText: { color: '#475569', fontSize: 12, fontWeight: '600' },
-  categoryChipTextActive: { color: '#10B981' },
-  timeRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.hairline, paddingHorizontal: 20, paddingTop: 8 },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.hairlineStrong, marginBottom: 12 },
+  content: { paddingBottom: 8 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 20 },
+  title: { fontSize: 20, lineHeight: 26, fontFamily: font.medium, color: colors.text },
+  limitCounter: { fontSize: 12, lineHeight: 16, fontFamily: font.mono, color: colors.textMuted, ...tabular },
+
+  label: { fontSize: 13, lineHeight: 18, color: colors.textSecondary, fontFamily: font.medium, marginBottom: 8 },
+  sectionGap: { marginTop: 24 },
+  group: { marginTop: 12 },
+  caption: { fontSize: 12, lineHeight: 16, fontFamily: font.regular, color: colors.textMuted, marginTop: 8 },
+  captionAfter: { marginTop: 12 },
+
+  segTrack: { flexDirection: 'row', backgroundColor: colors.raised, borderRadius: radius.md, padding: 3 },
+  segItem: { flex: 1, height: 38, borderRadius: radius.md - 3, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  segItemActive: { backgroundColor: colors.card, borderColor: colors.hairline },
+  segText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
+  segTextActive: { color: colors.text },
+
+  input: { height: 48, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
+  suggestionList: { maxHeight: 176, marginTop: 8, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, backgroundColor: colors.card },
+  suggestionItem: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 12 },
+  suggestionBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  suggestionItemActive: { backgroundColor: colors.accentSoft },
+  suggestionText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 22, fontFamily: font.regular },
+  loadingAppsText: { color: colors.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center', padding: 12, fontFamily: font.regular },
+  emptyAppsText: { color: colors.textMuted, fontSize: 13, lineHeight: 18, fontFamily: font.regular, textAlign: 'center', paddingVertical: 12 },
+
+  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryChip: { borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 12, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  categoryChipActive: { borderColor: colors.text },
+  categoryChipText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, fontFamily: font.medium },
+  categoryChipTextActive: { color: colors.text },
+
+  noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
+  noteText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.textSecondary, fontFamily: font.regular },
+
+  timeRow: { flexDirection: 'row', gap: 8 },
   timeBox: { flex: 1 },
-  timeLabel: { color: '#64748B', fontSize: 11, marginBottom: 4, fontWeight: '700' },
-  timeInput: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#F8FAFC', color: '#0F172A' },
-  targetBox: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 10, backgroundColor: '#F1F5F9' },
-  targetText: { color: '#0F172A', fontSize: 13, fontWeight: '600' },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 4 },
-  actionBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, marginLeft: 8 },
-  cancelBtn: { backgroundColor: '#E2E8F0' },
-  createBtn: { backgroundColor: '#10B981' },
-  cancelText: { color: '#334155', fontWeight: '700' },
-  createText: { color: '#FFFFFF', fontWeight: '700' },
+  timeLabel: { color: colors.textMuted, fontSize: 12, lineHeight: 16, marginBottom: 4, fontFamily: font.regular },
+  timeInput: { height: 48, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.md, paddingHorizontal: 14, backgroundColor: colors.card, color: colors.text, fontSize: 15, fontFamily: font.mono, ...tabular },
+
+  actions: { flexDirection: 'row', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.hairline },
+  actionBtn: { flex: 1, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  cancelBtn: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
+  createBtn: { backgroundColor: colors.accent },
+  cancelText: { color: colors.text, fontFamily: font.medium, fontSize: 15 },
+  createText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
 });

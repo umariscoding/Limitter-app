@@ -9,12 +9,11 @@ import {
   Dimensions,
 } from 'react-native';
 import {
-  AlertCircle,
   CheckCircle2,
   AlertTriangle,
-  Info,
   XCircle,
 } from 'lucide-react-native';
+import { colors, font, radius } from '../theme';
 
 type AlertVariant = 'error' | 'success' | 'warning' | 'info' | 'confirm';
 
@@ -46,7 +45,7 @@ export function showAlert(
 }
 
 function inferVariant(title: string, buttons?: AlertButton[]): AlertVariant {
-  const t = title.toLowerCase();
+  const t = String(title || '').toLowerCase();
   if (t.includes('error') || t.includes('failed')) return 'error';
   if (t.includes('success') || t.includes('activated') || t.includes('sent') || t.includes('updated')) return 'success';
   if (t.includes('warning') || t.includes('validation') || t.includes('limit reached') || t.includes('already')) return 'warning';
@@ -55,17 +54,18 @@ function inferVariant(title: string, buttons?: AlertButton[]): AlertVariant {
   return 'info';
 }
 
+// Only real states carry an icon. info and confirm stay neutral and iconless.
 const VARIANT_CONFIG = {
-  error: { color: '#DC2626', bg: '#FEF2F2', border: '#FECACA', Icon: XCircle },
-  success: { color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', Icon: CheckCircle2 },
-  warning: { color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', Icon: AlertTriangle },
-  info: { color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', Icon: Info },
-  confirm: { color: '#0F172A', bg: '#F8FAFC', border: '#E2E8F0', Icon: AlertCircle },
+  error: { color: colors.negative, Icon: XCircle },
+  success: { color: colors.accent, Icon: CheckCircle2 },
+  warning: { color: colors.warning, Icon: AlertTriangle },
+  info: { color: colors.textMuted, Icon: null },
+  confirm: { color: colors.textMuted, Icon: null },
 };
 
 export function AppAlertProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<AlertConfig | null>(null);
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const scaleAnim = useRef(new Animated.Value(0.96)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -75,10 +75,10 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (config) {
-      scaleAnim.setValue(0.85);
+      scaleAnim.setValue(0.96);
       opacityAnim.setValue(0);
       Animated.parallel([
-        Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 120, friction: 8 }),
+        Animated.timing(scaleAnim, { toValue: 1, useNativeDriver: true, duration: 150 }),
         Animated.timing(opacityAnim, { toValue: 1, useNativeDriver: true, duration: 150 }),
       ]).start();
     }
@@ -86,11 +86,17 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
 
   const dismiss = (onPress?: () => void) => {
     Animated.parallel([
-      Animated.timing(scaleAnim, { toValue: 0.85, useNativeDriver: true, duration: 120 }),
+      Animated.timing(scaleAnim, { toValue: 0.96, useNativeDriver: true, duration: 120 }),
       Animated.timing(opacityAnim, { toValue: 0, useNativeDriver: true, duration: 120 }),
     ]).start(() => {
       setConfig(null);
-      onPress?.();
+      // A throwing/rejecting button handler must not crash the animation callback.
+      try {
+        const r: any = onPress?.();
+        if (r && typeof r.catch === 'function') r.catch((err: any) => console.warn('[AppAlert] button handler rejected:', err));
+      } catch (err) {
+        console.warn('[AppAlert] button handler threw:', err);
+      }
     });
   };
 
@@ -105,11 +111,14 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
       <Modal visible transparent animationType="none" statusBarTranslucent>
         <Animated.View style={[s.overlay, { opacity: opacityAnim }]}>
           <Animated.View style={[s.card, { transform: [{ scale: scaleAnim }] }]}>
-            <View style={[s.iconCircle, { backgroundColor: v.bg, borderColor: v.border }]}>
-              <v.Icon size={28} color={v.color} />
+            <View style={s.titleRow}>
+              {v.Icon ? (
+                <View style={s.iconCol}>
+                  <v.Icon size={18} color={v.color} strokeWidth={1.5} />
+                </View>
+              ) : null}
+              <Text style={s.title}>{config.title}</Text>
             </View>
-
-            <Text style={s.title}>{config.title}</Text>
             {config.message ? <Text style={s.message}>{config.message}</Text> : null}
 
             <View style={buttons.length > 1 ? s.buttonsRow : s.buttonsSingle}>
@@ -130,7 +139,7 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
                       !isCancel && !isDestructive && !isPrimary && buttons.length === 1 && s.btnPrimary,
                     ]}
                     onPress={() => dismiss(btn.onPress)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.85}
                   >
                     <Text style={[
                       s.btnText,
@@ -154,52 +163,50 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
 const s = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 32,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    paddingTop: 28,
-    paddingBottom: 20,
-    paddingHorizontal: 24,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    padding: 20,
     width: '100%',
     maxWidth: 340,
-    alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 6,
   },
-  iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2,
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
+  },
+  iconCol: {
+    width: 18,
+    marginRight: 8,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    textAlign: 'center',
-    marginBottom: 8,
+    flex: 1,
+    fontSize: 17,
+    lineHeight: 24,
+    fontFamily: font.medium,
+    color: colors.text,
   },
   message: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 4,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: font.regular,
+    color: colors.textSecondary,
+    marginTop: 8,
   },
   buttonsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 20,
     width: '100%',
   },
@@ -208,33 +215,40 @@ const s = StyleSheet.create({
     width: '100%',
   },
   btn: {
-    paddingVertical: 13,
-    borderRadius: 14,
+    height: 44,
+    borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
   btnFlex: {
     flex: 1,
   },
   btnCancel: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.hairline,
   },
   btnDestructive: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.negativeSoft,
+    borderWidth: 1,
+    borderColor: colors.negativeLine,
   },
   btnPrimary: {
-    backgroundColor: '#10B981',
+    backgroundColor: colors.accent,
   },
   btnText: {
     fontSize: 15,
-    fontWeight: '700',
+    lineHeight: 20,
+    fontFamily: font.medium,
   },
   btnTextCancel: {
-    color: '#64748B',
+    color: colors.text,
   },
   btnTextDestructive: {
-    color: '#DC2626',
+    color: colors.negative,
   },
   btnTextPrimary: {
-    color: '#FFFFFF',
+    color: colors.onAccent,
   },
 });

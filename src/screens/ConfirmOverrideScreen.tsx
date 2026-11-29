@@ -5,21 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   StatusBar,
-  Platform,
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import {
-  ChevronLeft,
-  ShieldOff,
-  Clock,
-  Zap,
-  Shield,
-  ArrowUpRight,
-} from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Clock, Shield } from 'lucide-react-native';
 import { overrideConfig, overrideLabels } from '../data/appData';
 import { getRandomNudge } from '../data/nudges';
 import { useUser } from '../context/UserContext';
@@ -30,8 +21,10 @@ import { grantTemporaryOverrideAccess, grantTemporaryWebsiteOverride } from '../
 import { useOverrideAPI, getOverrideBalanceAPI, type OverrideBalanceResponse } from '../services/overrideService';
 import { showAlert } from '../components/AppAlert';
 import { formatPlanName } from '../utils/planRules';
+import { colors, font, radius, tabular } from '../theme';
 
 export default function ConfirmOverrideScreen() {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user, updateUser, clearUser } = useUser();
@@ -105,8 +98,8 @@ export default function ConfirmOverrideScreen() {
       const msg = error?.message || 'Failed to use override';
       const status = error?.response?.status;
       if (status === 402 || msg.toLowerCase().includes('no free override credits') || msg.toLowerCase().includes('no override credits')) {
-        showAlert('No Credits', 'You have no override credits remaining.', [
-          { text: 'Buy Credits', onPress: () => navigation.navigate('BuyOverrides') },
+        showAlert('No credits', 'You have no override credits remaining.', [
+          { text: 'Buy credits', onPress: () => navigation.navigate('BuyOverrides') },
           { text: 'Cancel', style: 'cancel' },
         ]);
       } else {
@@ -116,64 +109,59 @@ export default function ConfirmOverrideScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <ChevronLeft size={22} color="#0F172A" />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+          accessibilityLabel="Back"
+        >
+          <ChevronLeft size={18} color={colors.text} strokeWidth={1.5} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Confirm Override</Text>
-        <View style={{ width: 40 }} />
+        <Text style={styles.pageTitle}>Confirm override</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
-          <LinearGradient colors={['#EEF2FF', '#F5F3FF']} style={styles.iconCircle}>
-            <ShieldOff size={28} color="#6366F1" />
-          </LinearGradient>
-
           <Text style={styles.overrideTitle}>{String(overrideConfig.overrideTitle)}</Text>
           <Text style={styles.overrideDesc}>{String(overrideConfig.overrideDescription)}</Text>
 
+          <View style={styles.cardDivider} />
+
           {balanceLoading ? (
-            <ActivityIndicator size="small" color="#6366F1" style={{ marginVertical: 20 }} />
+            <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
           ) : (
-            <View style={styles.balanceSection}>
-              {hasCredits ? (
-                <View style={styles.creditsBadge}>
-                  <Zap size={16} color="#10B981" />
-                  <Text style={styles.creditsBadgeText}>{totalAvailable} override{totalAvailable !== 1 ? 's' : ''} available</Text>
-                </View>
-              ) : (
-                <View style={[styles.creditsBadge, styles.noCreditsBadge]}>
-                  <Zap size={16} color="#EF4444" />
-                  <Text style={[styles.creditsBadgeText, { color: '#DC2626' }]}>No overrides available</Text>
-                </View>
-              )}
+            <View style={styles.stateRow}>
+              <View style={[styles.stateDot, { backgroundColor: hasCredits ? colors.accent : colors.negative }]} />
+              <Text style={[styles.stateText, !hasCredits && { color: colors.negative }]}>
+                {hasCredits ? `${totalAvailable} override${totalAvailable !== 1 ? 's' : ''} available` : 'No overrides available'}
+              </Text>
             </View>
           )}
 
           <View style={styles.expirationRow}>
-            <Clock size={16} color="#F59E0B" />
+            <Clock size={16} color={colors.textMuted} strokeWidth={1.5} />
             <Text style={styles.expirationText}>{String(overrideConfig.expiresLabel)}</Text>
           </View>
         </View>
 
         {balance && (
           <View style={styles.detailCard}>
-            <Text style={styles.detailTitle}>Override Balance</Text>
+            <Text style={styles.detailTitle}>Override balance</Text>
             {[
               { label: 'Plan', value: formatPlanName(balance.planCode) },
               ...(isUnlimited
-                ? [{ label: 'Overrides', value: 'Unlimited', color: '#10B981' }]
+                ? [{ label: 'Overrides', value: 'Unlimited', color: colors.accent }]
                 : [
                     ...(balance.freeOverridesPerMonth > 0 ? [{ label: 'Plan credits', value: `${balance.freeRemaining} / ${balance.freeOverridesPerMonth}` }] : []),
                     ...(balance.grantedCredits > 0 ? [{ label: 'Purchased', value: `${balance.grantedRemaining} / ${balance.grantedCredits}` }] : []),
-                    { label: 'Total available', value: String(totalAvailable), color: totalAvailable > 0 ? '#10B981' : '#EF4444' },
+                    { label: 'Total available', value: String(totalAvailable), color: totalAvailable > 0 ? colors.accent : colors.negative },
                   ]),
-            ].map((row, i) => (
-              <View key={i} style={styles.detailRow}>
+            ].map((row, i, arr) => (
+              <View key={i} style={[styles.detailRow, i < arr.length - 1 && styles.detailRowBorder]}>
                 <Text style={styles.detailLabel}>{row.label}</Text>
                 <Text style={[styles.detailValue, row.color ? { color: row.color } : undefined]}>{row.value}</Text>
               </View>
@@ -182,99 +170,90 @@ export default function ConfirmOverrideScreen() {
         )}
 
         {hasCredits ? (
-          <View style={styles.infoBox}>
-            <Shield size={16} color="#059669" />
+          <View style={styles.infoRow}>
+            <Shield size={16} color={colors.textMuted} strokeWidth={1.5} />
             <Text style={styles.infoText}>{overrideLabels.noPaymentRequired}</Text>
           </View>
         ) : (
-          <TouchableOpacity style={styles.upgradeBox} onPress={() => navigation.navigate('BuyOverrides')} activeOpacity={0.8}>
-            <View>
+          <TouchableOpacity style={styles.upgradeBox} onPress={() => navigation.navigate('BuyOverrides')} activeOpacity={0.7}>
+            <View style={styles.upgradeBody}>
               <Text style={styles.upgradeTitle}>Need more overrides?</Text>
               <Text style={styles.upgradeDesc}>Buy any number of overrides at $1.99 each</Text>
             </View>
-            <ArrowUpRight size={20} color="#6366F1" />
+            <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.5} />
           </TouchableOpacity>
         )}
 
-        <View style={styles.nudgeCard}>
-          <Text style={styles.nudgeEmoji}>{"\uD83D\uDCAC"}</Text>
-          <Text style={styles.nudgeText}>{"\u201C"}{nudge}{"\u201D"}</Text>
-        </View>
+        <Text style={styles.nudgeText}>{"\u201C"}{nudge}{"\u201D"}</Text>
 
         <TouchableOpacity
+          style={[styles.primaryBtn, (isLoading || !hasCredits) && styles.btnDisabled]}
           onPress={handleConfirm}
           disabled={isLoading || !hasCredits}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
-          <LinearGradient
-            colors={hasCredits ? ['#10B981', '#059669'] : ['#94A3B8', '#64748B']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[styles.confirmBtn, (isLoading || !hasCredits) && styles.btnDisabled]}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <>
-                <Zap size={18} color="#FFFFFF" />
-                <Text style={styles.confirmBtnText}>
-                  {hasCredits ? 'Confirm & Unlock' : 'Upgrade to Unlock'}
-                </Text>
-              </>
-            )}
-          </LinearGradient>
+          {isLoading ? (
+            <ActivityIndicator color={colors.onAccent} />
+          ) : (
+            <Text style={styles.primaryBtnText}>
+              {hasCredits ? 'Confirm override' : 'Buy overrides'}
+            </Text>
+          )}
         </TouchableOpacity>
 
-        <View style={styles.securityFooter}>
-          <Shield size={12} color="#CBD5E1" />
-          <Text style={styles.securityText}>Secured & encrypted</Text>
-        </View>
+        <TouchableOpacity
+          style={styles.secondaryBtn}
+          onPress={() => navigation.goBack()}
+          disabled={isLoading}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.secondaryBtnText}>Cancel</Text>
+        </TouchableOpacity>
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: 32 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  backButton: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  scrollContent: { padding: 20 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 16, minHeight: 44 },
+  backButton: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 4 },
 
-  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E8ECF4', shadowColor: '#64748B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3, marginBottom: 16 },
-  iconCircle: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  overrideTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 6 },
-  overrideDesc: { fontSize: 14, color: '#64748B', textAlign: 'center', lineHeight: 20, marginBottom: 16 },
-  balanceSection: { marginBottom: 16 },
-  creditsBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: '#BBF7D0' },
-  noCreditsBadge: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  creditsBadgeText: { fontSize: 14, fontWeight: '700', color: '#059669' },
-  expirationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFBEB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#FDE68A' },
-  expirationText: { fontSize: 13, color: '#92400E', fontWeight: '600' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 20, borderWidth: 1, borderColor: colors.hairline, marginBottom: 12 },
+  overrideTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
+  overrideDesc: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4 },
+  cardDivider: { height: 1, backgroundColor: colors.hairline, marginVertical: 16 },
+  loader: { alignSelf: 'flex-start', marginVertical: 4 },
+  stateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stateDot: { width: 6, height: 6, borderRadius: 3 },
+  stateText: { fontFamily: font.monoMedium, fontSize: 15, lineHeight: 22, color: colors.text, ...tabular },
+  expirationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  expirationText: { flex: 1, fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
 
-  detailCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E8ECF4', marginBottom: 16 },
-  detailTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 12 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
-  detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  detailCard: { backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4, borderWidth: 1, borderColor: colors.hairline, marginBottom: 12 },
+  detailTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text, marginBottom: 4 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
+  detailRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  detailLabel: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  detailValue: { fontFamily: font.monoMedium, fontSize: 14, lineHeight: 20, color: colors.text, ...tabular },
 
-  infoBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F0FDF4', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#BBF7D0', marginBottom: 20 },
-  infoText: { flex: 1, fontSize: 13, color: '#065F46', fontWeight: '600' },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, marginTop: 4, marginBottom: 12 },
+  infoText: { flex: 1, fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
 
-  upgradeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#EEF2FF', borderRadius: 14, padding: 18, borderWidth: 1, borderColor: '#C7D2FE', marginBottom: 20 },
-  upgradeTitle: { fontSize: 15, fontWeight: '700', color: '#3730A3', marginBottom: 2 },
-  upgradeDesc: { fontSize: 12, color: '#6366F1' },
+  upgradeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 14, borderWidth: 1, borderColor: colors.hairline, marginBottom: 12 },
+  upgradeBody: { flex: 1 },
+  upgradeTitle: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
+  upgradeDesc: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 2 },
 
-  confirmBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 16, shadowColor: '#10B981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 },
-  btnDisabled: { opacity: 0.7, shadowOpacity: 0 },
-  confirmBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  nudgeText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'center', paddingHorizontal: 12, marginTop: 12, marginBottom: 24 },
 
-  nudgeCard: { backgroundColor: '#FFFBEB', borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: '#FDE68A', marginBottom: 20 },
-  nudgeEmoji: { fontSize: 24, marginBottom: 10 },
-  nudgeText: { fontSize: 14, fontWeight: '600', color: '#92400E', textAlign: 'center', lineHeight: 20, fontStyle: 'italic' },
-
-  securityFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20 },
-  securityText: { fontSize: 11, color: '#CBD5E1', fontWeight: '500' },
+  primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  btnDisabled: { opacity: 0.4 },
+  primaryBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
+  secondaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  secondaryBtnText: { fontFamily: font.medium, fontSize: 15, color: colors.text },
 });

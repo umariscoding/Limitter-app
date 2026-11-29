@@ -7,11 +7,13 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
-import { Lock, Clock } from 'lucide-react-native';
-import type { UIPolicy } from '../utils/policyMapper';
+import { Clock } from 'lucide-react-native';
+import BottomSheetModal from './BottomSheetModal';
+import { friendlyName, type UIPolicy } from '../utils/policyMapper';
 import { lockPolicyNow } from '../services/lockPolicyNow';
 import { usePolicyContext } from '../context/PolicyContext';
-import { nextResetTimestamp, formatHHMMtoAMPM } from '../utils/timeWindow';
+import { nextResetTimestamp, formatHHMMtoAMPM, formatAbsolute } from '../utils/timeWindow';
+import { colors, font, radius, tabular } from '../theme';
 
 interface Props {
   visible: boolean;
@@ -21,31 +23,6 @@ interface Props {
 }
 
 const SYNC_TIMEOUT_MS = 5000;
-
-function formatAbsolute(ts: number): string {
-  const d = new Date(ts);
-  const now = new Date();
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const isTomorrow =
-    d.getFullYear() === tomorrow.getFullYear() &&
-    d.getMonth() === tomorrow.getMonth() &&
-    d.getDate() === tomorrow.getDate();
-
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `today at ${time}`;
-  if (isTomorrow) return `tomorrow at ${time}`;
-  return d.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Props) {
   const { policies, refreshManualLocks } = usePolicyContext();
@@ -98,10 +75,15 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
     setError(null);
     const ts = nextResetTimestamp(policy.daily_reset_time_local || '00:00');
     confirmedTsRef.current = ts;
-    const result = await lockPolicyNow(policy, ts);
+    let result: Awaited<ReturnType<typeof lockPolicyNow>>;
+    try {
+      result = await lockPolicyNow(policy, ts);
+    } catch (err: any) {
+      result = { ok: false, reason: 'request_failed', message: err?.message || 'Failed to lock the limit. Please try again.' };
+    }
     setPending(false);
     if (result.ok) {
-      await refreshManualLocks();
+      try { await refreshManualLocks(); } catch {}
       setAwaitingSync(true);
     } else {
       confirmedTsRef.current = null;
@@ -111,26 +93,17 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
 
   if (!policy) return null;
 
-  const targetName = policy.target_label || policy.app_name || 'this limit';
+  const targetName = friendlyName(policy.target_label || policy.app_name, 'this limit');
   const dismissDisabled = pending;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={dismissDisabled ? () => {} : onCancel}
-    >
-      <View style={s.overlay}>
+    <BottomSheetModal visible={visible} onRequestClose={onCancel} dismissable={!dismissDisabled}>
         <View style={s.sheet}>
           <View style={s.handle} />
 
           <View style={s.header}>
-            <View style={s.iconWrap}>
-              <Lock size={22} color="#DC2626" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.title}>Lock Now</Text>
+            <View>
+              <Text style={s.title}>Lock now</Text>
               <Text style={s.subtitle} numberOfLines={1}>
                 {targetName}
               </Text>
@@ -139,13 +112,13 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
 
           {awaitingSync ? (
             <View style={s.syncBlock}>
-              <ActivityIndicator size="small" color="#475569" />
+              <ActivityIndicator size="small" color={colors.textMuted} />
               <Text style={s.syncTitle}>
                 {syncDelayed ? 'Lock saved on server' : 'Locking…'}
               </Text>
               <Text style={s.syncBody}>
                 {syncDelayed
-                  ? 'Waiting for this device to sync. The lock is active on the server — you can close this and it will appear shortly.'
+                  ? 'Waiting for this device to sync. The lock is active on the server. You can close this and it will appear shortly.'
                   : 'Syncing across your devices.'}
               </Text>
               {syncDelayed && (
@@ -157,10 +130,9 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
           ) : (
             <>
               <View style={s.previewBox}>
-                <Clock size={14} color="#64748B" />
+                <Clock size={16} color={colors.textMuted} strokeWidth={1.5} />
                 <Text style={s.previewText}>
-                  Will be locked until <Text style={s.previewStrong}>{endTimeDisplay}</Text>
-                  {' '}(<Text style={s.previewStrong}>{formatAbsolute(nextResetTs)}</Text>)
+                  Locked until <Text style={s.previewStrong}>{formatAbsolute(nextResetTs)}</Text>
                 </Text>
               </View>
 
@@ -173,9 +145,9 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
                 activeOpacity={0.85}
               >
                 {pending ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={colors.onAccent} />
                 ) : (
-                  <Text style={s.btnPrimaryText}>Lock Now</Text>
+                  <Text style={s.btnPrimaryText}>Lock now</Text>
                 )}
               </TouchableOpacity>
 
@@ -190,76 +162,69 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
             </>
           )}
         </View>
-      </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderTopWidth: 1,
+    borderColor: colors.hairline,
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: 28,
+    paddingBottom: 24,
   },
   handle: {
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.hairlineStrong,
     alignSelf: 'center',
     marginBottom: 16,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#FEF2F2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  subtitle: { fontSize: 13, color: '#64748B', marginTop: 2 },
+  header: { marginBottom: 16 },
+  title: { fontSize: 17, lineHeight: 24, fontFamily: font.medium, color: colors.text },
+  subtitle: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textMuted, marginTop: 2 },
   previewBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#F0FDF4',
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    gap: 12,
+    backgroundColor: colors.raised,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
     paddingVertical: 12,
     marginBottom: 16,
   },
-  previewText: { flex: 1, fontSize: 13, color: '#475569' },
-  previewStrong: { fontWeight: '700', color: '#0F172A' },
-  errorText: { fontSize: 12, color: '#DC2626', marginBottom: 10, textAlign: 'center' },
+  previewText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textSecondary },
+  previewStrong: { fontFamily: font.medium, color: colors.text },
+  errorText: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
   btnPrimary: {
     width: '100%',
-    backgroundColor: '#DC2626',
-    paddingVertical: 14,
-    borderRadius: 14,
+    height: 44,
+    backgroundColor: colors.accent,
+    borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
   },
-  btnPrimaryDisabled: { backgroundColor: '#FCA5A5' },
-  btnPrimaryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  btnGhost: { width: '100%', paddingVertical: 12, alignItems: 'center' },
-  btnGhostText: { color: '#94A3B8', fontWeight: '600', fontSize: 14 },
+  btnPrimaryDisabled: { opacity: 0.6 },
+  btnPrimaryText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15 },
+  btnGhost: { width: '100%', height: 44, alignItems: 'center', justifyContent: 'center' },
+  btnGhostText: { color: colors.textSecondary, fontFamily: font.medium, fontSize: 15 },
   syncBlock: {
     alignItems: 'center',
     paddingVertical: 16,
     gap: 12,
   },
-  syncTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  syncTitle: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text },
   syncBody: {
-    fontSize: 13,
-    color: '#64748B',
+    fontSize: 13, lineHeight: 18, fontFamily: font.regular,
+    color: colors.textMuted,
     textAlign: 'center',
     paddingHorizontal: 12,
-    lineHeight: 18,
   },
 });

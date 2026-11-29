@@ -170,6 +170,9 @@ export const UserContextProvider: React.FC<{ children: ReactNode }> = ({ childre
     (async () => {
       const snapshot = await hydrateSubscriptionSnapshot();
       if (!snapshot) return;
+      const cachedGranted = Number(snapshot.grantedCredits) || 0;
+      const cachedFree = Number(snapshot.freeCreditsRemaining) || 0;
+      snapshot.planCode = normalizePlanCode(snapshot.planCode);
       setUser((prev) => {
         if (prev) return prev;
         return {
@@ -181,13 +184,12 @@ export const UserContextProvider: React.FC<{ children: ReactNode }> = ({ childre
           device: null,
           name: "",
           plan: snapshot.planCode,
-          overrides_left:
-            snapshot.grantedCredits + snapshot.freeCreditsRemaining,
+          overrides_left: cachedGranted + cachedFree,
           idToken: "",
           subscriptionValidUntilMs: snapshot.subscriptionValidUntilMs,
-          grantedCredits: snapshot.grantedCredits,
-          freeCreditsRemaining: snapshot.freeCreditsRemaining,
-          lastBootstrapAtMs: snapshot.lastBootstrapAtMs,
+          grantedCredits: cachedGranted,
+          freeCreditsRemaining: cachedFree,
+          lastBootstrapAtMs: Number(snapshot.lastBootstrapAtMs) || 0,
         };
       });
     })();

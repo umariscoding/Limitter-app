@@ -1,5 +1,7 @@
 import React, { forwardRef, useState } from 'react';
+import { notifyInputFocused } from '../../src/utils/inputFocusBus';
 import { View, Text, TextInput as RNTextInput, StyleSheet, TextInputProps as RNTextInputProps, TouchableOpacity } from 'react-native';
+import { colors, font, radius } from '../../src/theme';
 
 export interface TextInputProps extends RNTextInputProps {
   label?: string;
@@ -9,6 +11,7 @@ export interface TextInputProps extends RNTextInputProps {
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(
   ({ label, error, style, secureTextEntry, ...props }, ref) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
 
     // If secureTextEntry is TRUE, we use our toggle logic. 
     // If it's undefined/false, it's a normal text input.
@@ -19,13 +22,16 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
             ref={ref}
             style={[
               styles.input,
-              error ? styles.inputError : styles.inputNormal,
+              isFocused ? styles.inputFocused : styles.inputNormal,
               secureTextEntry && { paddingRight: 60 },
-              style
+              style,
+              error ? styles.inputError : null,
             ]}
             secureTextEntry={!!isActuallySecure}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.textMuted}
             {...props}
+            onFocus={(e) => { setIsFocused(true); notifyInputFocused(); props.onFocus?.(e); }}
+            onBlur={(e) => { setIsFocused(false); props.onBlur?.(e); }}
           />{secureTextEntry ? (<TouchableOpacity
               style={styles.eyeButton}
               onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -44,50 +50,53 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#64748B',
+    lineHeight: 18,
+    fontFamily: font.medium,
+    color: colors.textSecondary,
     marginBottom: 8,
-    marginLeft: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   inputWrapper: {
     width: '100%',
     justifyContent: 'center',
   },
   input: {
-    height: 56,
+    height: 48,
     width: '100%',
-    borderWidth: 1.5,
-    borderRadius: 16,
+    borderWidth: 1,
+    borderRadius: radius.md,
     paddingHorizontal: 16,
     fontSize: 15,
-    color: '#0F172A',
-    backgroundColor: '#F8FAFC',
+    fontFamily: font.regular,
+    color: colors.text,
+    backgroundColor: colors.raised,
   },
   inputNormal: {
-    borderColor: '#E2E8F0',
+    borderColor: colors.hairline,
+  },
+  inputFocused: {
+    borderColor: colors.accent,
+    backgroundColor: colors.card,
   },
   inputError: {
-    borderColor: '#EF4444',
+    borderColor: colors.negative,
   },
   eyeButton: {
     position: 'absolute',
-    right: 16,
+    right: 8,
     height: '100%',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   eyeText: {
-    color: '#10B981', // Figma Teal
-    fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontFamily: font.medium,
   },
   errorText: {
     marginTop: 6,
     fontSize: 12,
-    color: '#EF4444',
-    marginLeft: 4,
+    lineHeight: 16,
+    fontFamily: font.regular,
+    color: colors.negative,
   },
 });

@@ -21,22 +21,16 @@ import { updatePolicyAPI, archivePolicyAPI, lockNowAPI } from '../services/polic
 import { invalidatePlanCache, getPlanLimits } from '../services/planGuardService';
 import { startAppBlockerService } from '../services/appBlockerService';
 import SideDrawer from '../components/SideDrawer';
-import HamburgerButton from '../components/HamburgerButton';
-import {
-  Home,
-  Globe,
-  Smartphone,
-  Pencil,
-  Trash2,
-  X,
-  Shield,
-  Clock,
-  AlertTriangle,
-  Lock,
-} from 'lucide-react-native';
+import BackButton from '../components/BackButton';
+import { Pencil, Trash2, X, AlertTriangle, Lock } from 'lucide-react-native';
+import AppIcon from '../components/AppIcon';
+import TickBar from '../components/TickBar';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
+import { colors, font, radius, tabular } from '../theme';
 import {
   isValidHHMM,
   formatHHMMtoAMPM,
+  describeResetTime,
 } from '../utils/timeWindow';
 import {
   formatUsageTime,
@@ -45,9 +39,12 @@ import {
   type UIPolicy,
 } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
-import TimeOfDayPicker from '../components/TimeOfDayPicker';
+import BottomSheetModal from '../components/BottomSheetModal';
+import { useDayStart } from '../hooks/useDayStart';
 
 export default function PoliciesScreen() {
+  const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
   const navigation = useNavigation<any>();
   const { user } = useUser();
   const { policies, isLoading: loading, setPolicies } = usePolicyContext();
@@ -81,8 +78,8 @@ export default function PoliciesScreen() {
     if (hasFetchedRef.current) return;
 
     hasFetchedRef.current = true;
-    fetchRef.current();
-    getPlanLimits().then(limits => setCustomTimersAllowed(limits.customTimers)).catch(() => {});
+    fetchRef.current().catch(() => {});
+    getPlanLimits().then(limits => setCustomTimersAllowed(limits?.customTimers ?? null)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -104,7 +101,7 @@ export default function PoliciesScreen() {
 
     const delay = nearest - now + 2000;
     const timer = setTimeout(() => {
-      fetchRef.current();
+      fetchRef.current().catch(() => {});
     }, delay);
 
     return () => clearTimeout(timer);
@@ -112,7 +109,7 @@ export default function PoliciesScreen() {
 
   const handleDelete = (policy: UIPolicy) => {
     showAlert(
-      'Delete Limit',
+      'Delete limit',
       `Remove the limit for "${policy.target_label}"?\n\nYour usage data will be preserved.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -271,92 +268,63 @@ export default function PoliciesScreen() {
     }
   };
 
-  const getTypeColor = (type: string) => {
-    if (type === 'website') return '#6366F1';
-    if (type === 'app') return '#10B981';
-    return '#F59E0B';
-  };
-
-  const getTypeIcon = (type: string) => {
-    if (type === 'website') return <Globe size={18} color="#FFF" />;
-    if (type === 'app') return <Smartphone size={18} color="#FFF" />;
-    return <Shield size={18} color="#FFF" />;
-  };
-
   const formatTime = formatLimitTime;
+
+  const typeLabel = (type: string) => (type === 'website' ? 'Website' : type === 'category' ? 'Category' : 'App');
+  const pkgOf = (p: UIPolicy) => (p as any).package_name || (p as any).packageName || p.app_name;
 
   const renderPolicy = ({ item }: { item: UIPolicy }) => {
     const pct = item.max_time_minutes > 0
       ? Math.min((item.time_used_minutes / item.max_time_minutes) * 100, 100)
       : 0;
     const remaining = Math.max(0, item.max_time_minutes - item.time_used_minutes);
-    const color = getTypeColor(item.target_type);
+    const isBlocked = item.status === 'blocked';
+    const isTracking = item.status !== 'active' && !isBlocked;
 
     return (
       <View style={s.card}>
-        <View style={s.cardTop}>
-          <View style={[s.iconBadge, { backgroundColor: color }]}>
-            {getTypeIcon(item.target_type)}
+        <View style={s.topRow}>
+          <AppIcon packageName={pkgOf(item)} name={item.target_label} type={item.target_type as any} size={40} />
+          <View style={s.titleWrap}>
+            <Text style={s.name} numberOfLines={1}>{item.target_label}</Text>
+            <Text style={s.meta} numberOfLines={1}>{`${typeLabel(item.target_type)}`}</Text>
           </View>
-          <View style={s.cardInfo}>
-            <Text style={s.cardName} numberOfLines={1}>{item.target_label}</Text>
-            <View style={s.cardMeta}>
-              <Clock size={11} color="#94A3B8" />
-              <Text style={s.cardMetaText}>{item.target_type} · {formatLimitTime(item.max_time_minutes)} · Ends {formatHHMMtoAMPM(item.daily_reset_time_local || '00:00')}</Text>
+          {isBlocked ? (
+            <View style={s.state}>
+              <View style={[s.stateDot, { backgroundColor: colors.negative }]} />
+              <Text style={[s.stateText, { color: colors.negative }]}>Blocked</Text>
             </View>
-          </View>
-          <View style={[
-            s.statusPill,
-            item.status === 'blocked' ? s.statusBlocked
-              : item.status === 'active' ? s.statusActive
-                : s.statusInactive,
-          ]}>
-            <Text style={[
-              s.statusText,
-              item.status === 'blocked' ? s.statusBlockedText
-                : item.status === 'active' ? s.statusActiveText
-                  : s.statusInactiveText,
-            ]}>
-              {item.status === 'blocked' ? 'BLOCKED' : item.status === 'active' ? 'ACTIVE' : 'TRACKING'}
-            </Text>
-          </View>
+          ) : isTracking ? (
+            <Text style={s.meta}>Tracking</Text>
+          ) : (
+            <Text style={s.meta}>{formatRemainingTime(remaining)}</Text>
+          )}
         </View>
 
-        <View style={s.progressSection}>
-          <View style={s.progressLabels}>
-            <Text style={s.progressLabel}>{formatUsageTime(item.time_used_minutes)} used</Text>
-            <Text style={s.progressLabel}>{formatRemainingTime(remaining)}</Text>
-          </View>
-          <View style={s.progressTrack}>
-            <View style={[
-              s.progressFill,
-              { width: `${pct}%` },
-              item.status === 'blocked' ? s.progressFillBlocked
-                : item.status === 'active' ? s.progressFillActive
-                  : s.progressFillInactive,
-            ]} />
-          </View>
+        <View style={s.figureRow}>
+          <Text style={s.figure}>{formatUsageTime(item.time_used_minutes)}</Text>
+          <Text style={s.figureOf}>{` of ${formatLimitTime(item.max_time_minutes)}`}</Text>
         </View>
 
-        <View style={s.cardActions}>
-          <TouchableOpacity style={s.actionBtn} onPress={() => openEditModal(item)} activeOpacity={0.6}>
-            <Pencil size={14} color="#4F46E5" />
-            <Text style={s.actionEdit}>Edit</Text>
+        <View style={s.bar}><TickBar fraction={(pct) / 100} state={isBlocked ? 'blocked' : pct >= 75 ? 'warn' : 'ok'} /></View>
+
+        <View style={s.actions}>
+          <TouchableOpacity style={[s.btn, s.btnSecondary]} onPress={() => openEditModal(item)} activeOpacity={0.85}>
+            <Pencil size={16} color={colors.textSecondary} strokeWidth={1.5} />
+            <Text style={s.btnSecondaryText}>Edit</Text>
           </TouchableOpacity>
-          <View style={s.actionDivider} />
           <TouchableOpacity
-            style={s.actionBtn}
+            style={[s.btn, s.btnSecondary, item.is_blocked && { opacity: 0.5 }]}
             onPress={() => openLockModal(item)}
-            activeOpacity={0.6}
+            activeOpacity={0.85}
             disabled={item.is_blocked}
           >
-            <Lock size={14} color={item.is_blocked ? '#CBD5E1' : '#0F172A'} />
-            <Text style={[s.actionLock, item.is_blocked && s.actionLockDisabled]}>Lock Now</Text>
+            <Lock size={16} color={colors.textSecondary} strokeWidth={1.5} />
+            <Text style={s.btnSecondaryText}>Lock now</Text>
           </TouchableOpacity>
-          <View style={s.actionDivider} />
-          <TouchableOpacity style={s.actionBtn} onPress={() => handleDelete(item)} activeOpacity={0.6}>
-            <Trash2 size={14} color="#EF4444" />
-            <Text style={s.actionDelete}>Delete</Text>
+          <TouchableOpacity style={[s.btn, s.btnDestructive]} onPress={() => handleDelete(item)} activeOpacity={0.85}>
+            <Trash2 size={16} color={colors.negative} strokeWidth={1.5} />
+            <Text style={s.btnDestructiveText}>Delete</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -365,88 +333,81 @@ export default function PoliciesScreen() {
 
   return (
     <SafeAreaView style={s.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={s.header}>
-        <HamburgerButton onPress={() => setDrawerOpen(true)} color="#0F172A" />
-        <Text style={s.headerTitle}>My Limits</Text>
-        <View style={{ width: 32 }} />
+        <BackButton />
+        <Text style={s.pageTitle}>My limits</Text>
       </View>
 
       {loading ? (
         <View style={s.center}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-          <Text style={s.loadingText}>Loading limits...</Text>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={s.loadingText}>Loading limits</Text>
         </View>
       ) : policies.length === 0 ? (
         <View style={s.emptyWrap}>
-          <View style={s.emptyIcon}><Shield size={36} color="#CBD5E1" /></View>
-          <Text style={s.emptyTitle}>No limits yet</Text>
-          <Text style={s.emptySub}>Create your first limit from the Dashboard to start managing screen time.</Text>
-          <TouchableOpacity style={s.emptyCta} onPress={() => navigation.navigate('DashboardScreen')}>
-            <Text style={s.emptyCtaText}>Go to Dashboard</Text>
-          </TouchableOpacity>
+          <View style={s.emptyCard}>
+            <Text style={s.emptyTitle}>No limits yet</Text>
+            <Text style={s.emptySub}>Create your first limit from the dashboard to start managing screen time.</Text>
+            <TouchableOpacity style={[s.btnLarge, s.btnPrimary]} onPress={() => navigation.navigate('DashboardScreen')} activeOpacity={0.85}>
+              <Text style={s.btnPrimaryText}>Go to dashboard</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       ) : (
         <FlatList
           data={policies}
           keyExtractor={(item) => item.id}
           renderItem={renderPolicy}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
           refreshing={refreshing}
           onRefresh={() => { setRefreshing(true); fetchPolicies().finally(() => setRefreshing(false)); }}
           showsVerticalScrollIndicator={false}
         />
       )}
 
-      <Modal visible={editModalVisible} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.modalOverlay}>
+      <BottomSheetModal visible={editModalVisible} onRequestClose={() => setEditModalVisible(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
             <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Edit Limit</Text>
-              <TouchableOpacity style={s.modalClose} onPress={() => setEditModalVisible(false)}>
-                <X size={18} color="#64748B" />
+              <Text style={s.modalTitle}>Edit limit</Text>
+              <TouchableOpacity style={s.modalClose} onPress={() => setEditModalVisible(false)} activeOpacity={0.7} accessibilityLabel="Close">
+                <X size={18} color={colors.textSecondary} strokeWidth={1.5} />
               </TouchableOpacity>
             </View>
 
             {editingPolicy && (
               <View style={s.modalInfo}>
-                <View style={[s.iconBadgeSm, { backgroundColor: getTypeColor(editingPolicy.target_type) }]}>
-                  {getTypeIcon(editingPolicy.target_type)}
-                </View>
-                <View>
-                  <Text style={s.modalInfoName}>{editingPolicy.target_label}</Text>
-                  <Text style={s.modalInfoMeta}>{editingPolicy.target_type} · Currently {formatTime(editingPolicy.max_time_minutes)}</Text>
+                <AppIcon packageName={pkgOf(editingPolicy)} name={editingPolicy.target_label} type={editingPolicy.target_type as any} size={36} />
+                <View style={s.titleWrap}>
+                  <Text style={s.name} numberOfLines={1}>{editingPolicy.target_label}</Text>
+                  <Text style={s.meta}>{`${typeLabel(editingPolicy.target_type)} · Currently ${formatTime(editingPolicy.max_time_minutes)}`}</Text>
                 </View>
               </View>
             )}
 
-            <Text style={s.fieldLabel}>Display Name</Text>
-            <RNTextInput style={s.fieldInput} value={editLabel} onChangeText={setEditLabel} placeholder="Limit name" placeholderTextColor="#94A3B8" />
+            <Text style={s.fieldLabel}>Display name</Text>
+            <RNTextInput style={s.fieldInput} value={editLabel} onChangeText={setEditLabel} placeholder="Limit name" placeholderTextColor={colors.textMuted} />
 
-            <Text style={s.fieldLabel}>Daily Limit (minutes)</Text>
+            <Text style={s.fieldLabel}>Daily limit (minutes)</Text>
             {customTimersAllowed === false ? (
               <View style={s.warningBox}>
-                <AlertTriangle size={14} color="#D97706" />
+                <AlertTriangle size={16} color={colors.warning} strokeWidth={1.5} />
                 <Text style={s.warningText}>Your plan uses a fixed 60-minute timer. Upgrade for custom durations.</Text>
               </View>
             ) : (
-              <RNTextInput style={s.fieldInput} value={editLimitValue} onChangeText={setEditLimitValue} keyboardType="numeric" placeholder="e.g. 30" placeholderTextColor="#94A3B8" />
+              <RNTextInput style={s.fieldInput} value={editLimitValue} onChangeText={setEditLimitValue} keyboardType="numeric" placeholder="e.g. 30" placeholderTextColor={colors.textMuted} />
             )}
 
-            <Text style={s.fieldLabel}>Reset Time</Text>
-            <TimeOfDayPicker
-              value={editResetTime}
-              onChange={setEditResetTime}
-              format="12h"
-              helperText="Your limit resets daily at this time."
-            />
+            <Text style={s.resetNote}>
+              {`Usage starts over every day at ${formatHHMMtoAMPM(dayStart.time)}. Change this from Manage on the home screen.`}
+            </Text>
 
             {editingPolicy && editingPolicy.time_used_minutes > 0 && (
-              <View style={s.warningBox}>
-                <AlertTriangle size={14} color="#D97706" />
-                <Text style={s.warningText}>{Math.round(editingPolicy.time_used_minutes)}m used today — the daily limit can't be changed until tomorrow's reset. You can still rename this limit.</Text>
+              <View style={[s.warningBox, { marginTop: 16 }]}>
+                <AlertTriangle size={16} color={colors.warning} strokeWidth={1.5} />
+                <Text style={s.warningText}>{Math.round(editingPolicy.time_used_minutes)}m used today. The daily limit can't be changed until tomorrow's reset. You can still rename this limit.</Text>
               </View>
             )}
 
@@ -457,40 +418,36 @@ export default function PoliciesScreen() {
             )}
 
             <View style={s.modalActions}>
-              <TouchableOpacity style={s.modalCancel} onPress={() => setEditModalVisible(false)}>
-                <Text style={s.modalCancelText}>Cancel</Text>
+              <TouchableOpacity style={[s.btnLarge, s.btnSecondary, s.flex1]} onPress={() => setEditModalVisible(false)} activeOpacity={0.85}>
+                <Text style={s.btnSecondaryText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.modalSave} onPress={handleEditSave} disabled={editLoading}>
+              <TouchableOpacity style={[s.btnLarge, s.btnPrimary, s.flex1]} onPress={handleEditSave} disabled={editLoading} activeOpacity={0.85}>
                 {editLoading
-                  ? <ActivityIndicator color="#FFF" size="small" />
-                  : <Text style={s.modalSaveText}>Save Changes</Text>
+                  ? <ActivityIndicator color={colors.onAccent} size="small" />
+                  : <Text style={s.btnPrimaryText}>Save changes</Text>
                 }
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
 
-      <Modal visible={lockModalVisible} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.modalOverlay}>
+      <BottomSheetModal visible={lockModalVisible} onRequestClose={() => setLockModalVisible(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
             <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Lock Now</Text>
-              <TouchableOpacity style={s.modalClose} onPress={() => setLockModalVisible(false)}>
-                <X size={18} color="#64748B" />
+              <Text style={s.modalTitle}>Lock now</Text>
+              <TouchableOpacity style={s.modalClose} onPress={() => setLockModalVisible(false)} activeOpacity={0.7} accessibilityLabel="Close">
+                <X size={18} color={colors.textSecondary} strokeWidth={1.5} />
               </TouchableOpacity>
             </View>
 
             {lockingPolicy && (
               <View style={s.modalInfo}>
-                <View style={[s.iconBadgeSm, { backgroundColor: getTypeColor(lockingPolicy.target_type) }]}>
-                  {getTypeIcon(lockingPolicy.target_type)}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.modalInfoName}>{lockingPolicy.target_label}</Text>
-                  <Text style={s.modalInfoMeta}>
-                    Will be locked until {formatHHMMtoAMPM(lockingPolicy.daily_reset_time_local || '00:00')}
+                <AppIcon packageName={pkgOf(lockingPolicy)} name={lockingPolicy.target_label} type={lockingPolicy.target_type as any} size={36} />
+                <View style={s.titleWrap}>
+                  <Text style={s.name} numberOfLines={1}>{lockingPolicy.target_label}</Text>
+                  <Text style={s.meta}>
+                    {`Will be locked until ${formatHHMMtoAMPM(lockingPolicy.daily_reset_time_local || '00:00')}`}
                   </Text>
                 </View>
               </View>
@@ -503,19 +460,18 @@ export default function PoliciesScreen() {
             )}
 
             <View style={s.modalActions}>
-              <TouchableOpacity style={s.modalCancel} onPress={() => setLockModalVisible(false)}>
-                <Text style={s.modalCancelText}>Cancel</Text>
+              <TouchableOpacity style={[s.btnLarge, s.btnSecondary, s.flex1]} onPress={() => setLockModalVisible(false)} activeOpacity={0.85}>
+                <Text style={s.btnSecondaryText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.modalLockBtn} onPress={handleLockConfirm} disabled={lockLoading}>
+              <TouchableOpacity style={[s.btnLarge, s.btnDark, s.flex1]} onPress={handleLockConfirm} disabled={lockLoading} activeOpacity={0.85}>
                 {lockLoading
-                  ? <ActivityIndicator color="#FFF" size="small" />
-                  : <Text style={s.modalSaveText}>Lock Now</Text>
+                  ? <ActivityIndicator color={colors.onAccent} size="small" />
+                  : <Text style={s.btnPrimaryText}>Lock now</Text>
                 }
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
 
       <SideDrawer visible={drawerOpen} active="limits" onClose={() => setDrawerOpen(false)} />
     </SafeAreaView>
@@ -523,69 +479,56 @@ export default function PoliciesScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', backgroundColor: '#FFFFFF' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  headerSub: { fontSize: 13, color: '#94A3B8', marginTop: 2 },
-  headerBtn: { width: 42, height: 42, borderRadius: 12, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, marginHorizontal: 16, marginBottom: 12, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 12 },
-  iconBadge: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  cardInfo: { flex: 1, marginRight: 8 },
-  cardName: { fontSize: 15, fontWeight: '700', color: '#1E293B' },
-  cardMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  cardMetaText: { fontSize: 12, color: '#94A3B8', marginLeft: 4, textTransform: 'capitalize' },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100 },
-  statusActive: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  statusInactive: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  statusBlocked: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' },
-  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  statusActiveText: { color: '#059669' },
-  statusInactiveText: { color: '#64748B' },
-  statusBlockedText: { color: '#DC2626' },
-  progressSection: { paddingHorizontal: 16, paddingBottom: 12 },
-  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressLabel: { fontSize: 12, fontWeight: '600', color: '#64748B' },
-  progressTrack: { height: 6, backgroundColor: '#F1F5F9', borderRadius: 100, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 100 },
-  progressFillActive: { backgroundColor: '#10B981' },
-  progressFillInactive: { backgroundColor: '#94A3B8' },
-  progressFillBlocked: { backgroundColor: '#EF4444' },
-  cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
-  actionDivider: { width: 1, backgroundColor: '#F1F5F9' },
-  actionEdit: { fontSize: 13, fontWeight: '600', color: '#4F46E5', marginLeft: 6 },
-  actionDelete: { fontSize: 13, fontWeight: '600', color: '#EF4444', marginLeft: 6 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText: { fontSize: 13, color: '#94A3B8', marginTop: 12 },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#475569', textAlign: 'center' },
-  emptySub: { fontSize: 14, color: '#94A3B8', textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  emptyCta: { marginTop: 24, backgroundColor: '#10B981', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 100 },
-  emptyCtaText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
-  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
-  modalSheet: { backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
-  modalHandle: { width: 40, height: 4, backgroundColor: '#E2E8F0', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  modalTitle: { fontSize: 20, fontWeight: '900', color: '#0F172A' },
-  modalClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  modalInfo: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginBottom: 20 },
-  iconBadgeSm: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  modalInfoName: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
-  modalInfoMeta: { fontSize: 12, color: '#94A3B8', marginTop: 2, textTransform: 'capitalize' },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: '#475569', marginBottom: 6 },
-  fieldInput: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: '#0F172A', backgroundColor: '#FFF', marginBottom: 16 },
-  warningBox: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#FFFBEB', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#FDE68A' },
-  warningText: { fontSize: 12, color: '#92400E', marginLeft: 8, flex: 1, lineHeight: 16 },
-  errorBox: { backgroundColor: '#FEF2F2', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#FECACA' },
-  errorText: { fontSize: 12, color: '#DC2626' },
-  modalActions: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  modalCancel: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#F1F5F9', alignItems: 'center' },
-  modalCancelText: { fontSize: 14, fontWeight: '700', color: '#64748B' },
-  modalSave: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#4F46E5', alignItems: 'center' },
-  modalSaveText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
-  modalLockBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: '#0F172A', alignItems: 'center' },
-  actionLock: { fontSize: 13, fontWeight: '600', color: '#0F172A', marginLeft: 6 },
-  actionLockDisabled: { color: '#CBD5E1' },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, minHeight: 56 },
+  pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
+
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, padding: 16, marginBottom: 12 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  titleWrap: { flex: 1 },
+  name: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
+  meta: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stateDot: { width: 6, height: 6, borderRadius: 3 },
+  stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
+
+  figureRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16 },
+  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  bar: { marginTop: 12 },
+
+  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  btn: { flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  btnLarge: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  flex1: { flex: 1 },
+  btnPrimary: { backgroundColor: colors.accent },
+  btnPrimaryText: { fontFamily: font.medium, fontSize: 15, color: colors.onAccent },
+  btnDark: { backgroundColor: colors.accent },
+  btnSecondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
+  btnSecondaryText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  btnDestructive: { backgroundColor: colors.negativeSoft, borderWidth: 1, borderColor: colors.negativeLine },
+  btnDestructiveText: { fontFamily: font.medium, fontSize: 14, color: colors.negative },
+
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loadingText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  emptyWrap: { paddingHorizontal: 20, paddingTop: 8 },
+  emptyCard: { alignItems: 'flex-start', padding: 20, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline },
+  emptyTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
+  emptySub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 4, marginBottom: 16 },
+
+  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
+  modalSheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  modalHandle: { width: 36, height: 4, backgroundColor: colors.hairlineStrong, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  modalTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
+  modalClose: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
+  modalInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairline, padding: 12, marginBottom: 20 },
+  resetNote: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 14 },
+  fieldLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginBottom: 8 },
+  fieldInput: { height: 48, borderWidth: 1, borderColor: colors.hairlineStrong, borderRadius: radius.md, paddingHorizontal: 16, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.raised, marginBottom: 16 },
+  warningBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.warningLine },
+  warningText: { fontSize: 13, fontFamily: font.regular, color: colors.warning, flex: 1, lineHeight: 18 },
+  errorBox: { backgroundColor: colors.negativeSoft, borderRadius: radius.md, padding: 12, marginTop: 12, borderWidth: 1, borderColor: colors.negativeLine },
+  errorText: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative },
+  modalActions: { flexDirection: 'row', gap: 12, marginTop: 20 },
 });

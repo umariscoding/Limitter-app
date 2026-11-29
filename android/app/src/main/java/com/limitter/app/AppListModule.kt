@@ -35,27 +35,22 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
             val result = WritableNativeArray()
 
             for (info in resolveInfos) {
-                val packageName = info.activityInfo.packageName
+                val packageName = info.activityInfo?.packageName ?: continue
 
                 // Skip duplicates and our own app
                 if (seen.contains(packageName)) continue
                 if (packageName == reactContext.packageName) continue
                 seen.add(packageName)
 
-                val appName = info.loadLabel(pm)?.toString() ?: packageName
+                val appName = try {
+                    info.loadLabel(pm)?.toString() ?: packageName
+                } catch (_: Exception) {
+                    packageName
+                }
 
                 val map = WritableNativeMap()
                 map.putString("packageName", packageName)
                 map.putString("appName", appName)
-
-                // Encode icon as base64 PNG
-                try {
-                    val drawable = info.loadIcon(pm)
-                    val base64Icon = drawableToBase64(drawable)
-                    if (base64Icon != null) {
-                        map.putString("icon", base64Icon)
-                    }
-                } catch (_: Exception) {}
 
                 result.pushMap(map)
             }
@@ -66,21 +61,38 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    // Icons are fetched one app at a time (and cached in JS) instead of being
+    // encoded for every installed app on each list call, which made the bridge
+    // payload several MB and stalled startup.
+    @ReactMethod
+    fun getAppIcon(packageName: String, promise: Promise) {
+        try {
+            val drawable = reactContext.packageManager.getApplicationIcon(packageName)
+            promise.resolve(drawableToBase64(drawable))
+        } catch (e: Exception) {
+            promise.resolve(null)
+        } catch (e: OutOfMemoryError) {
+            promise.resolve(null)
+        }
+    }
+
     private fun drawableToBase64(drawable: Drawable): String? {
         return try {
-            val bitmap = drawableToBitmap(drawable, 48)
+            val bitmap = drawableToBitmap(drawable, 40)
             val stream = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 80, stream)
             val bytes = stream.toByteArray()
             "data:image/png;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         } catch (_: Exception) {
             null
+        } catch (_: OutOfMemoryError) {
+            null
         }
     }
 
     private fun drawableToBitmap(drawable: Drawable, sizeDp: Int): Bitmap {
         val density = reactContext.resources.displayMetrics.density
-        val sizePx = (sizeDp * density).toInt()
+        val sizePx = maxOf(1, (sizeDp * density).toInt())
 
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             return Bitmap.createScaledBitmap(drawable.bitmap, sizePx, sizePx, true)

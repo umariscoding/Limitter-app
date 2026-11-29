@@ -9,7 +9,6 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { replaceDeviceAPI } from "../services/deviceService";
@@ -19,7 +18,8 @@ import {
 } from "../auth/firebaseAuthService";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../config/firebase";
-import { Smartphone, AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react-native";
+import { Smartphone, ArrowLeft, RefreshCw } from "lucide-react-native";
+import { colors, font, radius } from "../theme";
 
 interface ExistingDevice {
   deviceId: string;
@@ -53,9 +53,9 @@ export default function DeviceConflictScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { setAccountData } = useUser();
-  const devices: ExistingDevice[] = route.params?.devices || [];
-  const emailParam: string = route.params?.email || "";
-  const passwordParam: string = route.params?.password || "";
+  const devices: ExistingDevice[] = Array.isArray(route?.params?.devices) ? route.params.devices : [];
+  const emailParam: string = route?.params?.email || "";
+  const passwordParam: string = route?.params?.password || "";
   const [replacing, setReplacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,23 +94,20 @@ export default function DeviceConflictScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#DC2626" />
-      <LinearGradient colors={["#DC2626", "#EF4444"]} style={[styles.header, { paddingTop: insets.top + 40 }]}>
-        <View style={styles.iconCircle}>
-          <AlertTriangle size={32} color="#FFFFFF" />
-        </View>
-        <Text style={styles.headerTitle}>Device Limit Reached</Text>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+      <View style={[styles.header, { paddingTop: insets.top + 32 }]}>
+        <Text style={styles.pageTitle}>Device limit reached</Text>
         <Text style={styles.headerSub}>
           Your plan allows 1 device. Another device is already registered.
         </Text>
-      </LinearGradient>
+      </View>
 
       <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Registered Device</Text>
+        <Text style={styles.sectionTitle}>Registered device</Text>
         {devices.map((d) => (
           <View key={d.deviceId} style={styles.deviceCard}>
-            <View style={styles.deviceIconWrap}>
-              <Smartphone size={22} color="#6366F1" />
+            <View style={styles.deviceIconCol}>
+              <Smartphone size={18} color={colors.textSecondary} strokeWidth={1.5} />
             </View>
             <View style={styles.deviceInfo}>
               <Text style={styles.deviceName}>{d.deviceName}</Text>
@@ -134,10 +131,10 @@ export default function DeviceConflictScreen() {
             activeOpacity={0.8}
           >
             {replacing ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={colors.negative} size="small" />
             ) : (
               <>
-                <RefreshCw size={18} color="#FFFFFF" />
+                <RefreshCw size={16} color={colors.negative} strokeWidth={1.5} />
                 <Text style={styles.replaceBtnText}>Replace with this device</Text>
               </>
             )}
@@ -145,8 +142,8 @@ export default function DeviceConflictScreen() {
         ))}
 
         <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
-          <ArrowLeft size={18} color="#64748B" />
-          <Text style={styles.backBtnText}>Go back to login</Text>
+          <ArrowLeft size={16} color={colors.textSecondary} strokeWidth={1.5} />
+          <Text style={styles.backBtnText}>Back to sign in</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -154,45 +151,37 @@ export default function DeviceConflictScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F1F5F9" },
-  header: { alignItems: "center", paddingTop: 40, paddingBottom: 32 },
-  iconCircle: {
-    width: 64, height: 64, borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    alignItems: "center", justifyContent: "center",
-    marginBottom: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
-  },
-  headerTitle: { fontSize: 22, fontWeight: "900", color: "#FFFFFF" },
-  headerSub: { fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 6, textAlign: "center", paddingHorizontal: 40, fontWeight: "500" },
+  container: { flex: 1, backgroundColor: colors.bg },
+  header: { paddingHorizontal: 20, paddingBottom: 24 },
+  pageTitle: { fontSize: 28, lineHeight: 34, fontFamily: font.medium, color: colors.text },
+  headerSub: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4 },
 
-  content: { padding: 20, flex: 1 },
-  sectionTitle: { fontSize: 13, fontWeight: "700", color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 },
+  content: { paddingHorizontal: 20, flex: 1 },
+  sectionTitle: { fontSize: 14, lineHeight: 20, fontFamily: font.medium, color: colors.textSecondary, marginBottom: 8 },
   deviceCard: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "#FFFFFF", padding: 16, borderRadius: 16,
-    borderWidth: 1, borderColor: "#E8ECF4", marginBottom: 12, gap: 14,
-    shadowColor: "#64748B", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
+    backgroundColor: colors.card, padding: 16, borderRadius: radius.lg,
+    borderWidth: 1, borderColor: colors.hairline, marginBottom: 12,
   },
-  deviceIconWrap: {
-    width: 44, height: 44, borderRadius: 14,
-    backgroundColor: "#EEF2FF", alignItems: "center", justifyContent: "center",
-  },
+  deviceIconCol: { width: 24, marginRight: 12, alignItems: "flex-start" },
   deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 16, fontWeight: "700", color: "#0F172A" },
-  devicePlatform: { fontSize: 13, color: "#94A3B8", marginTop: 2, textTransform: "capitalize" },
+  deviceName: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text },
+  devicePlatform: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.textMuted, textTransform: "capitalize" },
 
-  helpText: { fontSize: 14, color: "#64748B", lineHeight: 20, marginTop: 8, marginBottom: 20 },
-  errorText: { fontSize: 14, color: "#DC2626", fontWeight: "600", marginBottom: 12 },
+  helpText: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.textSecondary, marginTop: 4, marginBottom: 20 },
+  errorText: { fontSize: 14, lineHeight: 20, color: colors.negative, fontFamily: font.medium, marginBottom: 12 },
 
   replaceBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#DC2626", paddingVertical: 16, borderRadius: 14, marginBottom: 12,
+    height: 48, borderRadius: radius.md, marginBottom: 12,
+    backgroundColor: colors.negativeSoft, borderWidth: 1, borderColor: colors.negativeLine,
   },
-  replaceBtnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 16 },
+  replaceBtnText: { color: colors.negative, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
 
   backBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    paddingVertical: 14, marginTop: 4,
+    height: 48, borderRadius: radius.md,
+    backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairlineStrong,
   },
-  backBtnText: { color: "#64748B", fontWeight: "600", fontSize: 15 },
+  backBtnText: { color: colors.text, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },
 });

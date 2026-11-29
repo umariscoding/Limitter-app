@@ -67,7 +67,7 @@ export interface WeeklyDay {
 
 export const getWeeklyUsageAPI = async (accountId?: string): Promise<WeeklyDay[]> => {
   const result = await axiosService.get<{ days: WeeklyDay[] }>(API.UsageWeekly);
-  const days = result.days || [];
+  const days = Array.isArray(result?.days) ? result.days : [];
 
   // Merge live Realtime DB usage into today's bar
   if (accountId && days.length > 0) {
@@ -97,8 +97,8 @@ async function getLiveTodayMinutes(accountId: string, todayKey: string): Promise
 
     let liveSeconds = 0;
     for (const policyId in totals) {
-      const entry = totals[policyId];
-      if (entry.dateKey === todayKey && entry.totalSeconds) {
+      const entry = totals?.[policyId];
+      if (entry && entry.dateKey === todayKey && entry.totalSeconds) {
         liveSeconds += entry.totalSeconds;
       }
     }
