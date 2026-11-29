@@ -17,6 +17,7 @@ export const API = {
   ReplaceDevice: "/api/devices/replace",
 
   Policies: "/api/policies",
+  DayStart: "/api/account/day-start",
 
   UsageTick: "/api/usage/tick",
   UsageRecord: "/api/usage/record",

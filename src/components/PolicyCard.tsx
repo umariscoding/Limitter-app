@@ -55,7 +55,7 @@ function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
   return (
     <View style={s.card}>
       <View style={s.topRow}>
-        <AppIcon packageName={pkg} name={targetName} type={limit.target_type as any} size={40} />
+        <AppIcon packageName={pkg} name={targetName} type={limit.target_type as any} size={36} />
         <View style={s.titleWrap}>
           <Text style={s.name} numberOfLines={1}>{targetName}</Text>
           <Text style={s.meta}>{typeLabel}</Text>
@@ -66,65 +66,70 @@ function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
             <Text style={[s.stateText, { color: stateColor }]}>{stateLabel}</Text>
           </View>
         ) : (
-          <Text style={s.meta}>{`${formatUsageTime(remainingMinutes)} left`}</Text>
+          <Text style={s.left}>{`${formatUsageTime(remainingMinutes)} left`}</Text>
         )}
       </View>
 
-      <View style={s.figureRow}>
-        <Text style={s.figure}>{formatUsageTime(displayUsedMinutes)}</Text>
-        <Text style={s.figureOf}>{` of ${formatUsageTime(limit.max_time_minutes)}`}</Text>
+      <View style={s.midRow}>
+        <View style={s.figureRow}>
+          <Text style={s.figure}>{formatUsageTime(displayUsedMinutes)}</Text>
+          <Text style={s.figureOf}>{` of ${formatUsageTime(limit.max_time_minutes)}`}</Text>
+        </View>
+        {isBlocked ? (
+          <TouchableOpacity style={[s.btn, s.btnPrimary]} onPress={() => onOverride(limit)} activeOpacity={0.85}>
+            <Text style={s.btnPrimaryText}>Use override</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[s.btn, s.btnSecondary, !onLockNow && { opacity: 0.5 }]}
+            onPress={() => onLockNow?.(limit)}
+            activeOpacity={0.85}
+            disabled={!onLockNow}
+          >
+            <Text style={s.btnSecondaryText}>Lock now</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={s.bar}>
         <TickBar fraction={pct / 100} state={isManualLocked ? 'warn' : isBlocked ? 'blocked' : isWarning ? 'warn' : 'ok'} />
       </View>
-
-      {isBlocked ? (
-        <TouchableOpacity style={[s.btn, s.btnPrimary]} onPress={() => onOverride(limit)} activeOpacity={0.85}>
-          <Text style={s.btnPrimaryText}>Use override</Text>
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity
-          style={[s.btn, s.btnSecondary, !onLockNow && { opacity: 0.5 }]}
-          onPress={() => onLockNow?.(limit)}
-          activeOpacity={0.85}
-          disabled={!onLockNow}
-        >
-          <Text style={s.btnSecondaryText}>Lock now</Text>
-        </TouchableOpacity>
-      )}
     </View>
   );
 }
 
+// One padding (14) all round; the inner control radius is the card radius
+// minus that padding rule (card 14, control 8).
 const s = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.hairline,
-    padding: 16,
-    marginBottom: 12,
+    padding: 14,
+    marginBottom: 10,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleWrap: { flex: 1 },
   name: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: colors.text },
-  meta: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  meta: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+  left: { fontFamily: font.mono, fontSize: 12, lineHeight: 16, color: colors.textMuted, ...tabular },
   state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stateDot: { width: 6, height: 6, borderRadius: 3 },
   stateText: { fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
 
-  figureRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16 },
-  figure: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30, color: colors.text, ...tabular },
-  figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
+  midRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  figureRow: { flexDirection: 'row', alignItems: 'baseline' },
+  figure: { fontFamily: font.monoMedium, fontSize: 20, lineHeight: 26, color: colors.text, ...tabular },
+  figureOf: { fontFamily: font.mono, fontSize: 13, lineHeight: 18, color: colors.textMuted, ...tabular },
 
-  bar: { marginTop: 12 },
+  bar: { marginTop: 10 },
 
-  btn: { height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  btn: { height: 34, paddingHorizontal: 14, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   btnPrimary: { backgroundColor: colors.accent },
-  btnPrimaryText: { fontFamily: font.medium, fontSize: 15, color: '#FFFFFF' },
+  btnPrimaryText: { fontFamily: font.medium, fontSize: 13, color: colors.onAccent },
   btnSecondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline },
-  btnSecondaryText: { fontFamily: font.medium, fontSize: 15, color: colors.text },
+  btnSecondaryText: { fontFamily: font.medium, fontSize: 13, color: colors.text },
 });
 
 export default React.memo(PolicyCard);

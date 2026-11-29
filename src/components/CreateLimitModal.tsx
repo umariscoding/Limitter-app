@@ -17,6 +17,7 @@ import { showAlert } from './AppAlert';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import AppIcon from './AppIcon';
 import BottomSheetModal from './BottomSheetModal';
+import { useDayStart } from '../hooks/useDayStart';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { colors, font, radius, tabular } from '../theme';
 interface PlanLimitsData {
@@ -137,7 +138,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
       createCategory, createWebsiteUrl,
       hours, minutes, seconds, singleTimerValue, singleTimerUnit,
       clockHour, clockMinute, clockPeriod,
-      dailyResetTimeLocal: '00:00',
+      dailyResetTimeLocal: dayStart.time,
       endTimeHHMM: '',
       endTimeDay: 'today' as const,
     };
@@ -148,6 +149,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
 
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
+  const { dayStart } = useDayStart();
 
   const lockedTimer = !!planLimits && !planLimits.customTimers;
   const planName = planLimits ? String(planLimits.planCode || '').charAt(0).toUpperCase() + String(planLimits.planCode || '').slice(1).toLowerCase() : '';
@@ -285,7 +287,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               </>
             )}
             <Text style={[s.caption, s.captionAfter]}>
-              You'll be blocked once this time is used. The count starts over every day at 12:00 AM.
+              {`You'll be blocked once this time is used. The count starts over every day at ${formatHHMMtoAMPM(dayStart.time)}.`}
             </Text>
           </ScrollView>
 
