@@ -69,22 +69,46 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    // Tries each intent in order and stops at the first that opens. Settings
+    // screens differ by Android version and phone maker, so every direct
+    // (per-app) attempt falls back to the general screen rather than failing.
+    private fun startFirst(promise: Promise, vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                reactContext.startActivity(intent)
+                promise.resolve(null)
+                return
+            } catch (e: Exception) {
+                Log.w("LimitterModule", "Settings intent ${intent.action} failed: ${e.message}")
+            }
+        }
+        openSystemSettings(Settings.ACTION_SETTINGS, null, promise)
+    }
+
     @ReactMethod
     fun openUsageAccessSettings(promise: Promise) {
-        try {
-            val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            reactContext.startActivity(intent)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            // Some OEMs lack the usage-access screen; fall back to generic settings.
-            openSystemSettings(Settings.ACTION_SETTINGS, null, promise)
-        }
+        // With the package in the data URI, Settings opens Limitter's own
+        // "App usage data" page (one switch) instead of the list of all apps.
+        val pkg = Uri.parse("package:${reactContext.packageName}")
+        startFirst(
+            promise,
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkg),
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+        )
     }
 
     @ReactMethod
     fun openOverlaySettings(promise: Promise) {
-        openSystemSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${reactContext.packageName}"), promise)
+        // Android 11 and later ignore the package here and always show the full
+        // app list (the per-app overlay action is reserved for system apps and
+        // throws a SecurityException for us), so the user picks Limitter there.
+        val pkg = Uri.parse("package:${reactContext.packageName}")
+        startFirst(
+            promise,
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+        )
     }
 
     @ReactMethod
