@@ -62,7 +62,7 @@ export default function BuyOverridesScreen() {
             return;
         }
         if (!connected) {
-            showAlert('Not connected', 'Billing is still connecting. Try again in a moment.');
+            showAlert('Purchases unavailable', 'Google Play billing is not available on this device. Install Limitter from Google Play to upgrade.');
             return;
         }
 
