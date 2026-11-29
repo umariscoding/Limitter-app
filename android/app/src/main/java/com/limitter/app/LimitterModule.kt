@@ -222,6 +222,7 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                 "STOP" -> {
                     val intent = Intent(reactContext, LimitterForegroundService::class.java).apply {
                         action = LimitterForegroundService.ACTION_STOP
+                        putExtra(LimitterForegroundService.EXTRA_KEEP_BLOCKED, params.safeString("keepBlocked") == "true")
                     }
                     try {
                         reactContext.startService(intent)
@@ -229,7 +230,7 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                         // IllegalStateException when the app is in the background: the service is
                         // not running anyway, so just clear the in-memory/persisted state.
                         Log.w("LimitterModule", "STOP startService failed, clearing state directly", e)
-                        TimerStateManager.clearAll()
+                        if (params.safeString("keepBlocked") == "true") TimerStateManager.clearUnblocked() else TimerStateManager.clearAll()
                         TimerStateManager.persistToPrefs(reactContext)
                     }
                     promise.resolve("OK")

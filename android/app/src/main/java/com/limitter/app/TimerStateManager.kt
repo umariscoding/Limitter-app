@@ -152,6 +152,14 @@ object TimerStateManager {
         blockedPackages.add(pkg)
     }
 
+    // Used on every policy refresh: drops running timers (so deleted limits disappear)
+    // but keeps anything already blocked, because the refresh re-arms only limits that
+    // still have time left. Clearing blocks here is what let a locked app open again.
+    fun clearUnblocked() {
+        activeTimers.entries.removeIf { it.value.status != "blocked" }
+        blockedPackages.retainAll(activeTimers.keys)
+    }
+
     fun clearAll() {
         activeTimers.clear()
         blockedPackages.clear()

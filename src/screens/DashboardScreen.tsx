@@ -38,6 +38,7 @@ import TimerDial from '../components/TimerDial';
 import { formatUsageTime, friendlyName } from '../utils/policyMapper';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import { useDayStart } from '../hooks/useDayStart';
+import { getOverrideBalanceAPI } from '../services/overrideService';
 import DayStartSheet from '../components/DayStartSheet';
 import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
@@ -229,6 +230,7 @@ export default function DashboardScreen() {
   const onRefresh = async () => {
     try { Vibration.vibrate(12); } catch { /* haptics are best effort */ }
     setRefreshing(true);
+    loadOverrideBalance();
     const bootstrapPromise = refreshBootstrap().then(data => setAccountData(data)).catch(() => {});
     const limitsPromise = fetchLimits();
     await Promise.all([bootstrapPromise, limitsPromise]);
@@ -275,7 +277,17 @@ export default function DashboardScreen() {
     setShowToast(true);
   };
 
-  const overridesLeft = user?.overrides_left ?? 0;
+  // The real balance comes from the server. The number cached on the user can be a
+  // plan default and disagree with what the override screen later reports.
+  const [overrideBalance, setOverrideBalance] = useState<{ total: number; unlimited: boolean } | null>(null);
+  const loadOverrideBalance = React.useCallback(() => {
+    getOverrideBalanceAPI()
+      .then((b) => setOverrideBalance({ total: Math.max(0, b?.totalAvailable ?? 0), unlimited: b?.unlimited === true }))
+      .catch(() => { /* keep the last known value */ });
+  }, []);
+  useEffect(() => { loadOverrideBalance(); }, [loadOverrideBalance, route?.params?.refreshAt]);
+  const overridesUnlimited = overrideBalance?.unlimited === true;
+  const overridesLeft = overrideBalance ? (overridesUnlimited ? 9999 : overrideBalance.total) : (user?.overrides_left ?? 0);
   const handleOverride = React.useCallback((limit: any) => {
     const pkg = limit.app_name || limit.package_name || limit.packageName;
     const appName = limit.target_label || pkg;
@@ -424,7 +436,7 @@ export default function DashboardScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.overridesLabel}>Overrides</Text>
-                <Text style={styles.overridesCount}>{`${overridesLeft} left`}</Text>
+                <Text style={styles.overridesCount}>{overridesUnlimited ? 'Unlimited' : `${overridesLeft} left`}</Text>
                 <View style={styles.overridesSpacer} />
                 <Text style={styles.overridesBuy}>Buy more</Text>
               </TouchableOpacity>

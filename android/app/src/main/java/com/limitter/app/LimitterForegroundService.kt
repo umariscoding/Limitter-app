@@ -18,6 +18,7 @@ class LimitterForegroundService : Service() {
         const val ACTION_STOP = "STOP"
         const val EXTRA_APPS_JSON = "apps_json"
         const val EXTRA_WEBSITES_JSON = "websites_json"
+        const val EXTRA_KEEP_BLOCKED = "keep_blocked"
         const val URL_FRESHNESS_MS = 300_000L  // 5 minutes — browser foreground = URL unchanged
 
         private var instance: LimitterForegroundService? = null
@@ -82,10 +83,18 @@ class LimitterForegroundService : Service() {
                     TimerStateManager.persistToPrefs(this)
                 }
                 ACTION_STOP -> {
-                    stopPolling()
-                    TimerStateManager.clearAll()
+                    if (intent.getBooleanExtra(EXTRA_KEEP_BLOCKED, false)) {
+                        TimerStateManager.clearUnblocked()
+                    } else {
+                        TimerStateManager.clearAll()
+                    }
                     TimerStateManager.persistToPrefs(this)
-                    leaveForegroundAndStop(startId)
+                    if (TimerStateManager.activeTimers.isEmpty()) {
+                        leaveForegroundAndStop(startId)
+                    } else {
+                        // Blocked apps must stay enforced while the refresh re-arms the rest.
+                        startPolling()
+                    }
                 }
                 else -> {
                     // Sticky restart (null intent) or unknown action: keep running only if
