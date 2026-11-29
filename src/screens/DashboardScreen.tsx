@@ -382,7 +382,7 @@ export default function DashboardScreen() {
 
           <View style={styles.metaRow}>
             <TouchableOpacity style={styles.metaItem} onPress={() => navigation.navigate('SubscriptionPlansScreen')} activeOpacity={0.6}>
-              <Text style={styles.metaValue}>{formatPlanName(user?.plan)}</Text>
+              <Text style={styles.metaValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{formatPlanName(user?.plan)}</Text>
               <Text style={[styles.metaLabel, isFreePlan && styles.metaLabelAccent]}>{isFreePlan ? 'Upgrade plan' : 'Plan'}</Text>
             </TouchableOpacity>
             <View style={styles.metaDivider} />
