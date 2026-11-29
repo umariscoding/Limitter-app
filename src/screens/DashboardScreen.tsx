@@ -261,7 +261,7 @@ export default function DashboardScreen() {
     // Don't refetch — onLocked only fires after RTDB has flipped is_blocked
     // for this policy in PolicyContext, so the UI is already up to date. RTDB
     // remains the single source of truth.
-    setLockNowSheet({ visible: false, policy: null });
+    setLockNowSheet(prev => ({ ...prev, visible: false }));
     setToastMessage(`Locked ${friendlyName(policy.target_label || policy.app_name, 'limit')}`);
     setShowToast(true);
   };
@@ -313,7 +313,7 @@ export default function DashboardScreen() {
       <LockNowSheet
         visible={lockNowSheet.visible}
         policy={lockNowSheet.policy}
-        onCancel={() => setLockNowSheet({ visible: false, policy: null })}
+        onCancel={() => setLockNowSheet(prev => ({ ...prev, visible: false }))}
         onLocked={handleLockNowConfirmed}
       />
       <Modal
@@ -330,7 +330,7 @@ export default function DashboardScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} progressViewOffset={insets.top + 8} />}
       >
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <View style={styles.headerRow}>
@@ -408,13 +408,33 @@ export default function DashboardScreen() {
             </View>
           )}
 
-          <Text style={[styles.sectionTitle, { marginTop: 32, marginBottom: 12 }]}>Shortcuts</Text>
+          <TouchableOpacity
+            style={styles.planCard}
+            onPress={() => navigation.navigate('SubscriptionPlansScreen')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.planIcon}>
+              <Zap size={18} color={colors.accent} strokeWidth={1.5} />
+            </View>
+            <View style={styles.planText}>
+              <Text style={styles.planTitle}>
+                {formatPlanName(user?.plan) === 'Free' ? 'Upgrade your plan' : `${formatPlanName(user?.plan)} plan`}
+              </Text>
+              <Text style={styles.planBody}>
+                {formatPlanName(user?.plan) === 'Free'
+                  ? 'More limits, custom timers and overrides.'
+                  : 'Compare plans or change yours.'}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.accent} strokeWidth={1.5} />
+          </TouchableOpacity>
+
+          <Text style={[styles.sectionTitle, { marginTop: 32, marginBottom: 12 }]}>Manage</Text>
           <View style={styles.listCard}>
             {[
               { icon: Shield, title: 'All limits', screen: 'PoliciesScreen' },
               { icon: BarChart2, title: 'Analytics', screen: 'AnalyticsScreen' },
               { icon: Smartphone, title: 'Devices', screen: 'ControlPlansScreen' },
-              { icon: Zap, title: 'Plans', screen: 'SubscriptionPlansScreen' },
             ].map((row, i, arr) => {
               const Icon = row.icon;
               return (
@@ -447,6 +467,11 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20, minHeight: 44 },
   pageTitle: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, color: colors.text },
 
+  planCard: { marginTop: 28, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accentLine },
+  planIcon: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  planText: { flex: 1 },
+  planTitle: { fontFamily: font.medium, fontSize: 15, lineHeight: 22, color: colors.text },
+  planBody: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   dialWrap: { alignItems: 'center', paddingVertical: 8, marginBottom: 8 },
   dialFigure: { fontFamily: font.monoMedium, fontSize: 40, lineHeight: 46, color: colors.text, ...tabular },
   dialCaption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 2 },

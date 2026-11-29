@@ -74,6 +74,8 @@ export default function DailyLimitsGraphScreen() {
             onRefresh={() => fetchPolicies()}
             tintColor={colors.accent}
             colors={[colors.accent]}
+            progressBackgroundColor={colors.card}
+            progressViewOffset={insets.top + 8}
           />
         }
       >

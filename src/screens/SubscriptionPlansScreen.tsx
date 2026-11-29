@@ -111,7 +111,7 @@ export default function SubscriptionPlansScreen() {
   const footerPrice = splitPrice(priceLabelFor(selectedPlan, selectedCycle));
 
   return (
-    <SafeAreaView style={s.container} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView style={s.container} edges={['left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
 
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
@@ -119,7 +119,7 @@ export default function SubscriptionPlansScreen() {
         <Text style={s.pageTitle}>Choose your plan</Text>
       </View>
 
-      <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[s.scrollContent, { paddingBottom: 112 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {subscriptionPlans.map(plan => {
           const isSelected = selectedPlanId === plan.id;
           const isCurrent = normalizePlan(plan.name) === currentUserPlan;
@@ -215,7 +215,7 @@ export default function SubscriptionPlansScreen() {
         <View style={{ height: 20 }} />
       </ScrollView>
 
-      <View style={s.footer}>
+      <View style={[s.footer, { paddingBottom: 16 + insets.bottom }]}>
         <View style={s.footerRow}>
           <View style={s.footerInfo}>
             <Text style={s.footerPlan}>

@@ -1,3 +1,4 @@
+import BottomSheetModal from '../components/BottomSheetModal';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -173,8 +174,7 @@ export default function SettingsScreen() {
         <Text style={styles.pageTitle}>Settings</Text>
       </View>
 
-      <Modal visible={showEditName} transparent animationType="slide" onRequestClose={() => setShowEditName(false)}>
-        <View style={[styles.sheetOverlay, { paddingBottom: keyboardHeight }]}>
+      <BottomSheetModal visible={showEditName} onRequestClose={() => setShowEditName(false)}>
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Edit name</Text>
@@ -196,13 +196,12 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.card} />}
       >
         {loading ? (
           <View style={styles.loadingWrap}>
@@ -264,7 +263,7 @@ export default function SettingsScreen() {
               </>
             )}
 
-            <Text style={styles.sectionLabel}>Shortcuts</Text>
+            <Text style={styles.sectionLabel}>Manage</Text>
             <View style={styles.group}>
               <Row icon={Zap} label="Overrides" onPress={() => navigation.navigate('OverrideLogsScreen')} first />
               <Row icon={Shield} label="Manage limits" onPress={() => navigation.navigate('PoliciesScreen')} />
