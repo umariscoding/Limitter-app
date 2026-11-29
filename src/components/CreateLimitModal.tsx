@@ -285,7 +285,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               </>
             )}
             <Text style={[s.caption, s.captionAfter]}>
-              You'll be blocked once this time is used. The count starts over every day at midnight.
+              You'll be blocked once this time is used. The count starts over every day at 12:00 AM.
             </Text>
           </ScrollView>
 
