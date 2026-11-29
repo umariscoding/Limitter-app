@@ -27,7 +27,10 @@ const SignupScreen: React.FC = () => {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  type FieldKey = "email" | "password" | "confirm" | "form";
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const setFieldError = (key: FieldKey, message: string) => setErrors({ [key]: message });
+  const clearError = (key: FieldKey) => setErrors(prev => (prev[key] ? {} : prev));
   const [showToast, setShowToast] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,11 +44,12 @@ const SignupScreen: React.FC = () => {
   };
 
   const handleSignup = async () => {
-    setError(null);
-    if (!email || !password) { setError("Email and password are required"); return; }
+    setErrors({});
+    if (!email.trim()) { setFieldError("email", "Enter your email address"); return; }
+    if (!password) { setFieldError("password", "Create a password"); return; }
     const passwordError = validatePassword(password);
-    if (passwordError) { setError(passwordError); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match"); return; }
+    if (passwordError) { setFieldError("password", passwordError); return; }
+    if (password !== confirmPassword) { setFieldError("confirm", "Passwords do not match"); return; }
 
     Keyboard.dismiss();
     setIsLoading(true);
@@ -57,10 +61,10 @@ const SignupScreen: React.FC = () => {
       setTimeout(() => { navigation.navigate("VerifyEmail", { email: email.trim() }); }, 1500);
     } catch (err: any) {
       const code = err?.code || "";
-      if (code === "auth/email-already-in-use") setError("An account with this email already exists");
-      else if (code === "auth/weak-password") setError("Password is too weak. Use at least 8 characters with uppercase, lowercase, number, and special character.");
-      else if (code === "auth/invalid-email") setError("Invalid email address");
-      else setError(friendlyAuthMessage(err, "Couldn't create your account. Please try again."));
+      if (code === "auth/email-already-in-use") setFieldError("email", "An account with this email already exists");
+      else if (code === "auth/weak-password") setFieldError("password", "Password is too weak. Use 8 or more characters with upper and lower case letters, a number and a symbol.");
+      else if (code === "auth/invalid-email") setFieldError("email", "Enter a valid email address");
+      else setFieldError("form", friendlyAuthMessage(err, "Couldn't create your account. Please try again."));
     } finally { setIsLoading(false); }
   };
 
@@ -81,11 +85,12 @@ const SignupScreen: React.FC = () => {
             <Text style={styles.label}>Name</Text>
             <TextInput placeholder="Enter your name" placeholderTextColor={colors.textMuted} style={styles.input} value={name} onChangeText={setName} autoCapitalize="words" />
             <Text style={styles.label}>Email address</Text>
-            <TextInput placeholder="Enter your email" placeholderTextColor={colors.textMuted} style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+            <TextInput placeholder="Enter your email" placeholderTextColor={colors.textMuted} style={styles.input} value={email} onChangeText={(v) => { setEmail(v); clearError("email"); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={errors.email} />
             <Text style={styles.label}>Password</Text>
-            <TextInput placeholder="Create a password" placeholderTextColor={colors.textMuted} style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
+            <TextInput placeholder="Create a password" placeholderTextColor={colors.textMuted} style={styles.input} value={password} onChangeText={(v) => { setPassword(v); clearError("password"); }} secureTextEntry error={errors.password} />
             <Text style={styles.label}>Confirm password</Text>
-            <TextInput placeholder="Repeat your password" placeholderTextColor={colors.textMuted} style={[styles.input, error ? styles.inputError : null]} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry error={error || undefined} />
+            <TextInput placeholder="Repeat your password" placeholderTextColor={colors.textMuted} style={styles.input} value={confirmPassword} onChangeText={(v) => { setConfirmPassword(v); clearError("confirm"); }} secureTextEntry error={errors.confirm} />
+            {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
 
             <TouchableOpacity
               style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
@@ -99,8 +104,8 @@ const SignupScreen: React.FC = () => {
             <GoogleSignInButton
               label="Sign up with Google"
               trackAsSignup
-              onStart={() => setError(null)}
-              onError={setError}
+              onStart={() => setErrors({})}
+              onError={(m: string) => setFieldError("form", m)}
             />
           </View>
 
@@ -139,7 +144,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: font.regular,
   },
-  inputError: { borderColor: colors.negative },
+  formError: { fontSize: 13, lineHeight: 18, fontFamily: font.regular, color: colors.negative, marginBottom: 12 },
 
   primaryBtn: { height: 48, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center", marginTop: 4 },
   primaryBtnText: { color: colors.onAccent, fontFamily: font.medium, fontSize: 15, lineHeight: 22 },

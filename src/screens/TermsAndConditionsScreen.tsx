@@ -64,7 +64,7 @@ const TERMS_SECTIONS: Array<{ title: string; body: string }> = [
   {
     title: '6. Permissions',
     body:
-      'Limitter requires Accessibility, Usage Stats, and Notification permissions to enforce limits on Android. These permissions are used solely to track and enforce the limits you create — never to collect data unrelated to the service.',
+      'Limitter requires Accessibility, Usage Stats, and Notification permissions to enforce limits on Android. These permissions are used solely to track and enforce the limits you create, and never to collect data unrelated to the service.',
   },
   {
     title: '7. Data & privacy',
