@@ -8,6 +8,7 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  Vibration,
   Modal,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +22,6 @@ import {
   Smartphone,
   Zap,
   ChevronRight,
-  RefreshCcw,
 } from 'lucide-react-native';
 import { preloadInstalledApps } from '../services/appListService';
 import NoOverridesModal from '../components/NoOverridesModal';
@@ -35,7 +35,7 @@ import { useCreateLimit } from '../hooks/useCreateLimit';
 import { useUsageReporter } from '../hooks/useUsageReporter';
 import { updateBlockedApps } from '../services/appBlockerService';
 import TimerDial from '../components/TimerDial';
-import { formatUsageTime } from '../utils/policyMapper';
+import { formatUsageTime, friendlyName } from '../utils/policyMapper';
 import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
 import { useLockStateSync } from '../hooks/useLockStateSync';
@@ -218,6 +218,7 @@ export default function DashboardScreen() {
   }, [deviceId, route?.params?.refreshAt]);
 
   const onRefresh = async () => {
+    try { Vibration.vibrate(12); } catch { /* haptics are best effort */ }
     setRefreshing(true);
     const bootstrapPromise = refreshBootstrap().then(data => setAccountData(data)).catch(() => {});
     const limitsPromise = fetchLimits();
@@ -261,7 +262,7 @@ export default function DashboardScreen() {
     // for this policy in PolicyContext, so the UI is already up to date. RTDB
     // remains the single source of truth.
     setLockNowSheet({ visible: false, policy: null });
-    setToastMessage(`Locked ${policy.target_label || policy.app_name || 'limit'}`);
+    setToastMessage(`Locked ${friendlyName(policy.target_label || policy.app_name, 'limit')}`);
     setShowToast(true);
   };
 
@@ -363,19 +364,6 @@ export default function DashboardScreen() {
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Limits</Text>
             <View style={styles.sectionActions}>
-              <TouchableOpacity
-                style={styles.iconBtn}
-                onPress={onRefresh}
-                activeOpacity={0.7}
-                disabled={refreshing}
-                accessibilityLabel="Refresh"
-              >
-                {refreshing ? (
-                  <ActivityIndicator size={16} color={colors.textSecondary} />
-                ) : (
-                  <RefreshCcw size={16} color={colors.textSecondary} strokeWidth={1.5} />
-                )}
-              </TouchableOpacity>
               <TouchableOpacity style={styles.addBtn} onPress={handleOpenCreateModal} activeOpacity={0.85}>
                 <PlusIcon size={16} color={colors.onAccent} strokeWidth={1.5} />
                 <Text style={styles.addBtnText}>New limit</Text>

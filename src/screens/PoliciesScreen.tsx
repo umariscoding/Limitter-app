@@ -30,6 +30,7 @@ import { colors, font, radius, tabular } from '../theme';
 import {
   isValidHHMM,
   formatHHMMtoAMPM,
+  describeResetTime,
 } from '../utils/timeWindow';
 import {
   formatUsageTime,
@@ -38,7 +39,6 @@ import {
   type UIPolicy,
 } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
-import TimeOfDayPicker from '../components/TimeOfDayPicker';
 
 export default function PoliciesScreen() {
   const keyboardHeight = useKeyboardHeight();
@@ -284,7 +284,7 @@ export default function PoliciesScreen() {
           <AppIcon packageName={pkgOf(item)} name={item.target_label} type={item.target_type as any} size={40} />
           <View style={s.titleWrap}>
             <Text style={s.name} numberOfLines={1}>{item.target_label}</Text>
-            <Text style={s.meta} numberOfLines={1}>{`${typeLabel(item.target_type)} · Ends ${formatHHMMtoAMPM(item.daily_reset_time_local || '00:00')}`}</Text>
+            <Text style={s.meta} numberOfLines={1}>{`${typeLabel(item.target_type)} · Resets ${describeResetTime(item.daily_reset_time_local || '00:00')}`}</Text>
           </View>
           {isBlocked ? (
             <View style={s.state}>
@@ -398,13 +398,9 @@ export default function PoliciesScreen() {
               <RNTextInput style={s.fieldInput} value={editLimitValue} onChangeText={setEditLimitValue} keyboardType="numeric" placeholder="e.g. 30" placeholderTextColor={colors.textMuted} />
             )}
 
-            <Text style={s.fieldLabel}>Reset time</Text>
-            <TimeOfDayPicker
-              value={editResetTime}
-              onChange={setEditResetTime}
-              format="12h"
-              helperText="Your limit resets daily at this time."
-            />
+            <Text style={s.resetNote}>
+              {`Usage starts over every day at ${describeResetTime(editResetTime)}.`}
+            </Text>
 
             {editingPolicy && editingPolicy.time_used_minutes > 0 && (
               <View style={[s.warningBox, { marginTop: 16 }]}>
@@ -528,6 +524,7 @@ const s = StyleSheet.create({
   modalTitle: { fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: colors.text },
   modalClose: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   modalInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.hairline, padding: 12, marginBottom: 20 },
+  resetNote: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 14 },
   fieldLabel: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginBottom: 8 },
   fieldInput: { height: 48, borderWidth: 1, borderColor: colors.hairlineStrong, borderRadius: radius.md, paddingHorizontal: 16, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.raised, marginBottom: 16 },
   warningBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.warningLine },

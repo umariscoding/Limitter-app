@@ -80,6 +80,12 @@ export function validateUntilTimestamp(
   return { ok: true, value: v };
 }
 
+// "midnight" reads better than "12:00 AM" for the default reset.
+export function describeResetTime(hhmm: string): string {
+  const v = (hhmm || '00:00').trim();
+  return v === '00:00' ? 'midnight' : formatHHMMtoAMPM(v);
+}
+
 export function formatHHMMtoAMPM(hhmm: string): string {
   const { hour, minute } = parseHHMM(hhmm);
   const period = hour >= 12 ? 'PM' : 'AM';

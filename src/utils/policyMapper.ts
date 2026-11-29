@@ -37,12 +37,23 @@ export type ManualLockSnapshot = {
   untilTs: number;
 };
 
-function humanizePackageName(packageName: string): string {
+export function humanizePackageName(packageName: string): string {
   const generic = new Set(['com', 'org', 'net', 'io', 'android', 'app', 'apps', 'mobile', 'lite']);
   packageName = String(packageName || '');
   const parts = packageName.split('.').filter(p => !generic.has(p.toLowerCase()));
   const name = parts[parts.length - 1] || packageName.split('.')[1] || packageName;
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+// Anything shown to a user must be a readable name, never a package id
+// like com.android.settings.
+export function friendlyName(value: string | null | undefined, fallback = 'this app'): string {
+  const v = String(value || '').trim();
+  if (!v) return fallback;
+  if (!v.includes(' ') && /^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(v) && !/\.(com|net|org|io|co|app|tv|me)$/i.test(v)) {
+    return humanizePackageName(v);
+  }
+  return v;
 }
 
 export function mapPolicyToUI(item: any): UIPolicy {

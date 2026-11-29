@@ -15,7 +15,6 @@ import { getInstalledApps, getCachedApps, InstalledApp } from '../services/appLi
 import { filterInstalledApps } from '../helpers/helper';
 import type { CreateLimitState } from '../hooks/useCreateLimit';
 import { showAlert } from './AppAlert';
-import TimeOfDayPicker from './TimeOfDayPicker';
 import { formatHHMMtoAMPM } from '../utils/timeWindow';
 import AppIcon from './AppIcon';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
@@ -73,7 +72,6 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
   const [clockHour, setClockHour] = useState('12');
   const [clockMinute, setClockMinute] = useState('00');
   const [clockPeriod, setClockPeriod] = useState<'AM' | 'PM'>('PM');
-  const [endTime, setEndTime] = useState('00:00');
 
 
   useEffect(() => {
@@ -122,7 +120,6 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
     setClockHour('12');
     setClockMinute('00');
     setClockPeriod('PM');
-    setEndTime('00:00');
   };
 
   const handleSubmit = () => {
@@ -140,7 +137,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
       createCategory, createWebsiteUrl,
       hours, minutes, seconds, singleTimerValue, singleTimerUnit,
       clockHour, clockMinute, clockPeriod,
-      dailyResetTimeLocal: endTime,
+      dailyResetTimeLocal: '00:00',
       endTimeHHMM: '',
       endTimeDay: 'today' as const,
     };
@@ -288,15 +285,9 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
                 )}
               </>
             )}
-            <Text style={[s.caption, s.captionAfter]}>You'll be blocked once this time is used</Text>
-
-            <Text style={[s.label, s.sectionGap]}>Resets daily at</Text>
-            <TimeOfDayPicker
-              value={endTime}
-              onChange={setEndTime}
-              format="12h"
-              showNextPreview={false}
-            />
+            <Text style={[s.caption, s.captionAfter]}>
+              You'll be blocked once this time is used. The count starts over every day at midnight.
+            </Text>
           </ScrollView>
 
           <View style={s.actions}>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { friendlyName } from '../utils/policyMapper';
 import {
   View,
   Text,
@@ -28,7 +29,7 @@ export default function DailyLimitsGraphScreen() {
       const used = Number(p.time_used_minutes || 0);
       const max = Number(p.max_time_minutes || 0);
       const pct = Math.max(0, Math.min(100, Math.round((used / max) * 100)));
-      const name = p.target_label || p.app_name || 'Unknown';
+      const name = friendlyName(p.target_label || p.app_name, 'Unknown');
 
       return {
         id: p.id,

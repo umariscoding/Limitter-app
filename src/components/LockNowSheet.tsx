@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Clock } from 'lucide-react-native';
-import type { UIPolicy } from '../utils/policyMapper';
+import { friendlyName, type UIPolicy } from '../utils/policyMapper';
 import { lockPolicyNow } from '../services/lockPolicyNow';
 import { usePolicyContext } from '../context/PolicyContext';
 import { nextResetTimestamp, formatHHMMtoAMPM } from '../utils/timeWindow';
@@ -117,7 +117,7 @@ export default function LockNowSheet({ visible, policy, onCancel, onLocked }: Pr
 
   if (!policy) return null;
 
-  const targetName = policy.target_label || policy.app_name || 'this limit';
+  const targetName = friendlyName(policy.target_label || policy.app_name, 'this limit');
   const dismissDisabled = pending;
 
   return (

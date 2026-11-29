@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { formatUsageTime, type UIPolicy } from '../utils/policyMapper';
+import { formatUsageTime, friendlyName, type UIPolicy } from '../utils/policyMapper';
 import AppIcon from './AppIcon';
 import TickBar from './TickBar';
 import { colors, font, radius, tabular } from '../theme';
@@ -45,7 +45,7 @@ function PolicyCard({ limit, onOverride, onLockNow }: PolicyCardProps) {
 
   const remainingMinutes = Math.max(0, limit.max_time_minutes - displayUsedMinutes);
 
-  const targetName = limit.target_label || limit.app_name || limit.category || 'App';
+  const targetName = friendlyName(limit.target_label || limit.app_name || limit.category, 'App');
   const typeLabel = limit.target_type === 'website' ? 'Website' : limit.target_type === 'category' ? 'Category' : 'App';
   // One state label, shown only when something is wrong or held.
   const stateLabel = isManualLocked ? 'Locked' : isBlocked ? 'Limit reached' : null;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createPolicyAPI } from '../services/policyService';
+import { friendlyName } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
 import { getPlanLimits, invalidatePlanCache } from '../services/planGuardService';
 import {
@@ -234,7 +235,7 @@ export function useCreateLimit(
         }
 
         const label =
-          targetType === 'app' ? appName
+          targetType === 'app' ? (selectedInstalledApp?.appName || friendlyName(appName))
             : targetType === 'category' ? category
               : websiteUrl;
 
