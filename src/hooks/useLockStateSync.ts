@@ -342,4 +342,43 @@ export function useLockStateSync(accountId: string | undefined) {
       timers.forEach(t => clearTimeout(t));
     };
   }, [currentPolicies]);
+
+  // Keep the phone's blocker in step with what the app shows as blocked. The native
+  // service only enforces apps that have a "blocked" entry. That entry is lost whenever
+  // the app restarts with a lock already in place (the lock arrives before the policy
+  // list it needs to match) or the service restarts, which left a "Locked" app openable.
+  // Sending a full-duration usage is idempotent: an already blocked entry stays blocked.
+  const blockedSig = (currentPolicies || [])
+    .filter(p => p.is_blocked && p.max_time_minutes > 0)
+    .map(p => p.id)
+    .sort()
+    .join(',');
+  useEffect(() => {
+    if (!accountId || !blockedSig) return;
+    const reassert = () => {
+      const blocked = (currentPoliciesRef.current || []).filter(p => p.is_blocked && p.max_time_minutes > 0);
+      const apps = blocked.filter(p => p.target_type === 'app');
+      const sites = blocked.filter(p => p.target_type === 'website');
+      for (const p of apps) {
+        const pkg = p.app_name || (p as any).package_name || (p as any).packageName;
+        if (!pkg) continue;
+        const total = Math.max(1, Math.floor(p.max_time_minutes * 60));
+        startAppUsageTimer(pkg, p.target_label || pkg, total, total).catch(() => {});
+      }
+      if (sites.length > 0) {
+        startBulkWebsiteTimers(
+          sites.map(p => {
+            const total = Math.max(1, Math.floor(p.max_time_minutes * 60));
+            return { domain: p.app_name || (p as any).package_name || '', durationSeconds: total, usedSeconds: total };
+          }).filter(w => w.domain),
+        ).catch(() => {});
+      }
+    };
+    const first = setTimeout(reassert, 3000); // after the refresh has armed its timers
+    const every = setInterval(reassert, 30000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, [accountId, blockedSig]);
 }
