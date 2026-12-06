@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Platform,
   Linking,
@@ -30,6 +31,18 @@ type PermissionStep = "notifications" | "usage" | "overlay" | "battery";
 // after the user grants it, which would otherwise trap the user in an
 // infinite "Background Access" alert loop they can't get past.
 const MAX_STEP_ATTEMPTS = 2;
+
+// Background access is a nice-to-have, and on those OEM phones its status never
+// flips even after the user allows it. So we send the user there once, remember
+// it, and never prompt for it again on later launches.
+const BATTERY_PROMPTED_KEY = "@limitter_battery_prompted";
+
+async function wasBatteryPrompted(): Promise<boolean> {
+  try { return (await AsyncStorage.getItem(BATTERY_PROMPTED_KEY)) === "1"; } catch { return false; }
+}
+async function markBatteryPrompted(): Promise<void> {
+  try { await AsyncStorage.setItem(BATTERY_PROMPTED_KEY, "1"); } catch { /* best effort */ }
+}
 
 // PowerManager.isIgnoringBatteryOptimizations() can briefly still report the
 // pre-grant state in the instant the app resumes from the system settings
@@ -204,6 +217,7 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
   if (Platform.OS !== "android") return status;
 
   const skipped = new Set<PermissionStep>();
+  if (!status.battery && (await wasBatteryPrompted())) skipped.add("battery");
   const attempts: Record<PermissionStep, number> = {
     notifications: 0,
     usage: 0,
@@ -226,7 +240,8 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
     if (!step) return status;
 
     attempts[step] += 1;
-    const maxAttempts = step === "usage" || step === "overlay" ? MAX_STEP_ATTEMPTS + 1 : MAX_STEP_ATTEMPTS;
+    const maxAttempts =
+      step === "usage" || step === "overlay" ? MAX_STEP_ATTEMPTS + 1 : step === "battery" ? 1 : MAX_STEP_ATTEMPTS;
     if (attempts[step] > maxAttempts) {
       // Already sent the user to settings for this permission more than
       // once and it still isn't reading as granted — stop re-prompting so
@@ -288,9 +303,12 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
 
     status = await checkPermissions();
 
-    if (step === "battery" && !status.battery) {
-      await delay(BATTERY_RECHECK_DELAY_MS);
-      status = await checkPermissions();
+    if (step === "battery") {
+      await markBatteryPrompted();
+      if (!status.battery) {
+        await delay(BATTERY_RECHECK_DELAY_MS);
+        status = await checkPermissions();
+      }
     }
 
     if (status[step]) logAnalyticsEvent("permission_granted", { step });
