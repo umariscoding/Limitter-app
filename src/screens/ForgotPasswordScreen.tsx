@@ -22,22 +22,34 @@ const ForgotPasswordScreen: React.FC = () => {
   const [toastType, setToastType] = useState<"success" | "error">("success");
   const [isLoading, setIsLoading] = useState(false);
 
+  const showGenericSuccess = () => {
+    setToastType("success");
+    setToastMessage("If an account exists with this email address, you will receive a password reset link.");
+    setShowToast(true);
+  };
+
   const handleSendEmail = async () => {
     if (!email) { setToastMessage("Please enter your email address"); setToastType("error"); setShowToast(true); return; }
     setIsLoading(true);
     try {
       await resetPassword(email.trim());
-      setToastType("success");
-      setToastMessage("Password reset email sent");
-      setShowToast(true);
+      showGenericSuccess();
     } catch (err: any) {
-      setToastType("error");
-      setToastMessage(
-        err?.code === "auth/invalid-email"
-          ? "Invalid email address"
-          : err?.message || "Failed to send reset email",
-      );
-      setShowToast(true);
+      // Same answer whether or not the email has an account, so nobody can
+      // use this screen to find out which emails are registered.
+      if (err?.code === "auth/user-not-found") {
+        showGenericSuccess();
+      } else {
+        setToastType("error");
+        setToastMessage(
+          err?.code === "auth/invalid-email"
+            ? "Invalid email address"
+            : err?.code === "auth/network-request-failed"
+              ? "No connection. Check your internet and try again."
+              : "Couldn't send the reset email. Please try again.",
+        );
+        setShowToast(true);
+      }
     } finally { setIsLoading(false); }
   };
 

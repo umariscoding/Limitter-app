@@ -50,7 +50,7 @@ const LoginScreen: React.FC = () => {
         navigation.navigate("DeviceConflict", { devices: err.devices || [], email: email.trim(), password });
         return;
       } else if (message.toLowerCase().includes("email not verified") || message.toLowerCase().includes("verification")) {
-        navigation.navigate("VerifyEmail", { email: email.trim() });
+        navigation.navigate("VerifyEmail", { email: email.trim(), password });
         return;
       } else if (code === "auth/invalid-email") {
         setFieldError("email", "Enter a valid email address");

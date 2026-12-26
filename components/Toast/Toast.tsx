@@ -4,13 +4,10 @@ import {
   StyleSheet, 
   Text, 
   View, 
-  Dimensions, 
   Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, font, radius } from '../../src/theme';
-
-const { width } = Dimensions.get('window');
 
 interface ToastProps {
   message: string;
@@ -111,11 +108,12 @@ const styles = StyleSheet.create({
     top: Platform.OS === 'ios' ? 40 : 20,
     left: 0,
     right: 0,
-    alignItems: 'center',
+    paddingHorizontal: 20,
+    alignItems: 'stretch',
     zIndex: 9999,
   },
   container: {
-    width: width - 40,
+    alignSelf: 'stretch',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: radius.md,
@@ -136,6 +134,8 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+    flexShrink: 1,
+    flexWrap: 'wrap',
     color: colors.onAccent,
     fontSize: 14,
     lineHeight: 20,

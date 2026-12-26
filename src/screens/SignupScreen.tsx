@@ -57,7 +57,7 @@ const SignupScreen: React.FC = () => {
     try {
       await signUp(email.trim(), password, name.trim() || email.split("@")[0]);
       setShowToast(true);
-      setTimeout(() => { navigation.navigate("VerifyEmail", { email: email.trim() }); }, 1500);
+      setTimeout(() => { navigation.navigate("VerifyEmail", { email: email.trim(), password }); }, 1500);
     } catch (err: any) {
       const code = err?.code || "";
       if (code === "auth/email-already-in-use") setFieldError("email", "An account with this email already exists");
