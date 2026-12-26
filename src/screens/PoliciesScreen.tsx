@@ -13,13 +13,15 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useUser } from '../context/UserContext';
 import { usePolicyContext } from '../context/PolicyContext';
 import { usePolicyFetcher } from '../hooks/usePolicyFetcher';
 import { updatePolicyAPI, archivePolicyAPI, lockNowAPI } from '../services/policyService';
 import { invalidatePlanCache, getPlanLimits } from '../services/planGuardService';
-import { startAppBlockerService } from '../services/appBlockerService';
+import { getOverrideBalanceAPI } from '../services/overrideService';
+import NoOverridesModal from '../components/NoOverridesModal';
+import { startAppBlockerService, pruneNativeTimers } from '../services/appBlockerService';
 import SideDrawer from '../components/SideDrawer';
 import BackButton from '../components/BackButton';
 import { Pencil, Trash2, X, AlertTriangle, Lock } from 'lucide-react-native';
@@ -36,6 +38,7 @@ import {
   formatUsageTime,
   formatLimitTime,
   formatRemainingTime,
+  getPolicyPackageKey,
   type UIPolicy,
 } from '../utils/policyMapper';
 import { showAlert } from '../components/AppAlert';
@@ -107,6 +110,35 @@ export default function PoliciesScreen() {
     return () => clearTimeout(timer);
   }, [policies]);
 
+  // Same override rules as the Home screen: the real balance comes from the
+  // server, and with none left we offer to buy one instead.
+  const [overrideBalance, setOverrideBalance] = useState<{ total: number; unlimited: boolean } | null>(null);
+  const [noOverridesModal, setNoOverridesModal] = useState<{ visible: boolean; appName: string }>({ visible: false, appName: '' });
+  const loadOverrideBalance = React.useCallback(() => {
+    getOverrideBalanceAPI()
+      .then((b) => setOverrideBalance({ total: Math.max(0, b?.totalAvailable ?? 0), unlimited: b?.unlimited === true }))
+      .catch(() => { /* keep the last known value */ });
+  }, []);
+  useFocusEffect(loadOverrideBalance);
+  const overridesLeft = overrideBalance
+    ? (overrideBalance.unlimited ? 9999 : overrideBalance.total)
+    : (user?.overrides_left ?? 0);
+
+  const handleOverride = (policy: UIPolicy) => {
+    const pkg = (policy as any).app_name || (policy as any).package_name || (policy as any).packageName;
+    const appName = policy.target_label || pkg;
+    if (overridesLeft <= 0) {
+      setNoOverridesModal({ visible: true, appName });
+      return;
+    }
+    navigation.navigate('ConfirmOverrideScreen', {
+      limitId: policy.id,
+      packageName: pkg,
+      appName,
+      targetType: policy.target_type || 'app',
+    });
+  };
+
   const handleDelete = (policy: UIPolicy) => {
     showAlert(
       'Delete limit',
@@ -119,8 +151,11 @@ export default function PoliciesScreen() {
           onPress: async () => {
             try {
               await archivePolicyAPI(policy.id);
+              const remaining = policies.filter((p) => p.id !== policy.id);
               setPolicies((prev) => prev.filter((p) => p.id !== policy.id));
               invalidatePlanCache();
+              // Unblock the app right away: it no longer has a limit.
+              pruneNativeTimers(remaining.map(getPolicyPackageKey)).catch(() => {});
             } catch (err: any) {
               showAlert('Error', err?.message || 'Failed to delete limit');
             }
@@ -308,6 +343,12 @@ export default function PoliciesScreen() {
 
         <View style={s.bar}><TickBar fraction={(pct) / 100} state={isBlocked ? 'blocked' : pct >= 75 ? 'warn' : 'ok'} /></View>
 
+        {(item.is_blocked || isBlocked) ? (
+          <TouchableOpacity style={[s.btn, s.btnPrimary, s.overrideBtn]} onPress={() => handleOverride(item)} activeOpacity={0.85}>
+            <Text style={s.btnPrimaryText}>Use override</Text>
+          </TouchableOpacity>
+        ) : null}
+
         <View style={s.actions}>
           <TouchableOpacity style={[s.btn, s.btnSecondary]} onPress={() => openEditModal(item)} activeOpacity={0.85}>
             <Pencil size={16} color={colors.textSecondary} strokeWidth={1.5} />
@@ -334,6 +375,13 @@ export default function PoliciesScreen() {
   return (
     <SafeAreaView style={s.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
+      <NoOverridesModal
+        visible={noOverridesModal.visible}
+        appName={noOverridesModal.appName}
+        onBuyOverride={() => { setNoOverridesModal({ visible: false, appName: '' }); navigation.navigate('BuyOverrides'); }}
+        onBuyPlan={() => { setNoOverridesModal({ visible: false, appName: '' }); navigation.navigate('SubscriptionPlansScreen'); }}
+        onCancel={() => setNoOverridesModal({ visible: false, appName: '' })}
+      />
 
       <View style={s.header}>
         <BackButton />
@@ -497,6 +545,7 @@ const s = StyleSheet.create({
   figureOf: { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: colors.textMuted, ...tabular },
   bar: { marginTop: 12 },
 
+  overrideBtn: { flex: 0, alignSelf: 'stretch', marginTop: 16 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
   btn: { flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   btnLarge: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },

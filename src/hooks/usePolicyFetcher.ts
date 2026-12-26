@@ -9,9 +9,11 @@ import {
   getNativeTimerStates,
   resetNativeTimerForReset,
   stopAllTimers,
+  pruneNativeTimers,
   type NativeTimerState,
 } from '../services/appBlockerService';
 import { hydratePoliciesForUi } from '../helpers/helper';
+import { getPolicyPackageKey } from '../utils/policyMapper';
 
 // Reset-detection tolerance — covers tick lag (typically ≤30s between native
 // session updates and server tick reports) plus modest clock skew. Anything
@@ -138,6 +140,10 @@ function startTimersInBackground(finalLimits: any[]) {
   // after the user deletes them (TimerStateManager.addTimers only merges, never removes).
   stopAllTimers({ keepBlocked: true })
     .catch(err => console.error('[PolicyFetcher] stopAllTimers failed:', err))
+    // keepBlocked keeps every blocked app, even one whose limit was deleted (here or on
+    // another device). Drop the ones that no longer have a limit.
+    .then(() => pruneNativeTimers((finalLimits || []).map(getPolicyPackageKey)))
+    .catch(err => console.error('[PolicyFetcher] pruneNativeTimers failed:', err))
     .finally(() => {
       // Reconcile FIRST so any reset-detected timers are cleared to zero before
       // the merge-based arming below runs. Without this, a non-exhausted policy

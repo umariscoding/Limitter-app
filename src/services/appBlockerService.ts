@@ -15,6 +15,21 @@ export const stopAllTimers = async (opts?: { keepBlocked?: boolean }) => {
   if (!opts?.keepBlocked) blockedApps.clear();
 };
 
+// Tell the phone which targets still have a limit. Deleted limits stop blocking.
+export const pruneNativeTimers = async (keepKeys: string[]) => {
+  const keep = (keepKeys || []).map(k => String(k || '').trim().toLowerCase()).filter(Boolean);
+  try {
+    if (LimitterModule?.sendCommand) {
+      await LimitterModule.sendCommand('PRUNE_TIMERS', { keys: keep });
+    }
+  } catch (error) {
+    console.error('[pruneNativeTimers] Native error:', error);
+  }
+  for (const key of Array.from(blockedApps.keys())) {
+    if (!keep.includes(key.toLowerCase())) blockedApps.delete(key);
+  }
+};
+
 export interface NativeTimerState {
   package: string;
   name?: string;

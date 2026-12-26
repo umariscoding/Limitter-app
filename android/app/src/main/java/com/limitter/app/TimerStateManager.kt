@@ -160,6 +160,13 @@ object TimerStateManager {
         blockedPackages.retainAll(activeTimers.keys)
     }
 
+    // Keeps only the targets that still have a limit. Unlike clearUnblocked(), this also
+    // drops blocked entries whose limit was deleted, so a deleted limit stops blocking.
+    fun pruneTo(keep: Set<String>) {
+        activeTimers.entries.removeIf { it.key.lowercase() !in keep }
+        blockedPackages.removeAll { it.lowercase() !in keep }
+    }
+
     fun clearAll() {
         activeTimers.clear()
         blockedPackages.clear()

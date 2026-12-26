@@ -219,6 +219,20 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
                     }
                     promise.resolve("OK")
                 }
+                "PRUNE_TIMERS" -> {
+                    // keys = every target that still has a limit. Anything else (including a
+                    // blocked app whose limit was deleted) is dropped from the native state.
+                    val keysArray = params.getArray("keys")
+                    val keep = HashSet<String>()
+                    if (keysArray != null) {
+                        for (i in 0 until keysArray.size()) {
+                            keysArray.getString(i)?.let { keep.add(it.lowercase()) }
+                        }
+                    }
+                    TimerStateManager.pruneTo(keep)
+                    TimerStateManager.persistToPrefs(reactContext)
+                    promise.resolve("OK")
+                }
                 "STOP" -> {
                     val intent = Intent(reactContext, LimitterForegroundService::class.java).apply {
                         action = LimitterForegroundService.ACTION_STOP
