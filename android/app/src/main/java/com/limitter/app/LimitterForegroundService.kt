@@ -12,6 +12,8 @@ class LimitterForegroundService : Service() {
     companion object {
         const val TAG = "LimitterSvc"
         const val POLL_INTERVAL_MS = 1000L
+        private const val WINDOW_CHECK_MS = 250L
+        private const val MAX_WINDOW_CHECKS = 7
 
         const val ACTION_START_TIMERS = "START_TIMERS"
         const val ACTION_START_WEBSITE_TIMERS = "START_WEBSITE_TIMERS"
@@ -31,6 +33,10 @@ class LimitterForegroundService : Service() {
     private var isForeground = false
     private var lastDetectedForeground: String? = null
     private var persistCounter = 0
+    // When each app was last seen on screen, to end its session at the right moment.
+    private val lastSeenOnScreen = mutableMapOf<String, Long>()
+    private var lastSentHome = 0L
+    private var checkingWindow = false
     // Grace period: when a website URL match fails temporarily, keep counting for 3 seconds
     private val websiteLastConfirmed = mutableMapOf<String, Long>()
     private val WEBSITE_GRACE_MS = 3000L
@@ -174,6 +180,7 @@ class LimitterForegroundService : Service() {
     }
 
     private fun stopPolling() {
+        WebsiteAccessibilityService.hideBlocks()
         isPolling = false
         handler.removeCallbacks(pollRunnable)
     }
@@ -192,6 +199,13 @@ class LimitterForegroundService : Service() {
 
         if (foregroundPkg == null) return
 
+        // Everything on screen, not only the app opened last: split-screen shows two apps, and
+        // floating windows and picture-in-picture add more. The accessibility service sees all
+        // of them; without it, usage events still tell us about split-screen.
+        WebsiteAccessibilityService.refresh()
+        val onScreen = if (WebsiteAccessibilityService.isRunning) WebsiteAccessibilityService.appsOnScreen
+            else ForegroundDetector.resumedPackages(this)
+
         for ((pkg, timer) in TimerStateManager.activeTimers.toMap()) {
             // Skip website timers entirely — they have their own polling loop below.
             // Without this guard, the app loop's session-end branch (pkg != foregroundPkg
@@ -205,9 +219,10 @@ class LimitterForegroundService : Service() {
                 continue
             }
 
-            if (pkg == foregroundPkg) {
+            if (pkg == foregroundPkg || pkg in onScreen) {
+                lastSeenOnScreen[pkg] = now
                 if (timer.status == "blocked") {
-                    launchBlockOverlay(timer.appName, pkg)
+                    blockApp(timer.appName, pkg, foregroundPkg, onScreen)
                     continue
                 }
 
@@ -240,7 +255,7 @@ class LimitterForegroundService : Service() {
                         TimerStateManager.markBlocked(pkg)
                         Log.w(TAG, "BLOCKED: ${timer.appName} ($pkg) used=${effectiveUsed}s/${timer.durationSeconds}s")
                         TimerEventModule.sendBlockedEvent(pkg, timer.appName)
-                        launchBlockOverlay(timer.appName, pkg)
+                        blockApp(timer.appName, pkg, foregroundPkg, onScreen)
                         TimerStateManager.persistToPrefs(this)
                     } else {
                         // Don't update usedSeconds — only commit on session end or block
@@ -251,7 +266,9 @@ class LimitterForegroundService : Service() {
                 if (timer.status == "active") {
                     // Session end — use the NEW foreground app's event timestamp (≈ the instant
                     // the target went background) so we don't over-count poll/usage-stats lag.
-                    val sessionEndTs = detectedEventTs ?: now
+                    // In split-screen the remaining app may have been opened long before this one
+                    // was closed, so never end the session before it was last seen on screen.
+                    val sessionEndTs = maxOf(detectedEventTs ?: now, lastSeenOnScreen.remove(pkg) ?: 0L)
                     val sessionSeconds = maxOf(0, ((sessionEndTs - timer.lastActiveTimestamp) / 1000).toInt())
                     val newUsed = timer.usedSeconds + sessionSeconds
                     // If this commit pushes us past the limit, transition directly to "blocked"
@@ -275,8 +292,8 @@ class LimitterForegroundService : Service() {
         }
 
         // Website timer polling
-        val isBrowserForeground = foregroundPkg != null && WebsiteDomainMatcher.isBrowser(foregroundPkg)
-        val currentUrl = WebsiteAccessibilityService.currentBrowserUrl
+        val urls = WebsiteAccessibilityService.urlsOnScreen
+        val isBrowserForeground = WebsiteDomainMatcher.isBrowser(foregroundPkg) || onScreen.any { WebsiteDomainMatcher.isBrowser(it) }
 
         // Note: we do NOT bulk-clear websiteLastConfirmed when the browser leaves
         // foreground. Session-end below reads lastConfirmed as the anchor for
@@ -294,8 +311,7 @@ class LimitterForegroundService : Service() {
             val domain = TimerStateManager.getWebsiteDomain(key)
 
             // Direct URL match
-            val urlMatch = isBrowserForeground && currentUrl != null &&
-                WebsiteDomainMatcher.matchesDomain(currentUrl, domain)
+            val urlMatch = urls.any { WebsiteDomainMatcher.matchesDomain(it, domain) }
 
             if (urlMatch) {
                 websiteLastConfirmed[key] = now
@@ -306,10 +322,8 @@ class LimitterForegroundService : Service() {
             val isOnSite = urlMatch || (isBrowserForeground && timer.status == "active" && (now - lastConfirmedAt) < WEBSITE_GRACE_MS)
 
             if (isOnSite) {
-                if (timer.status == "blocked") {
-                    launchBlockOverlay(domain, key)
-                    continue
-                }
+                // The panel is already up: refresh() above took care of it.
+                if (timer.status == "blocked") continue
 
                 if (timer.status != "active") {
                     // Session start
@@ -336,7 +350,7 @@ class LimitterForegroundService : Service() {
                         TimerStateManager.markBlocked(key)
                         Log.w(TAG, "BLOCKED website: $domain used=${effectiveUsed}s/${timer.durationSeconds}s")
                         TimerEventModule.sendBlockedEvent(key, domain)
-                        launchBlockOverlay(domain, key)
+                        WebsiteAccessibilityService.refresh()
                         TimerStateManager.persistToPrefs(this)
                     } else {
                         TimerEventModule.sendTickEvent(key, domain, remaining, false, "active")
@@ -386,6 +400,62 @@ class LimitterForegroundService : Service() {
         } else {
             demoteForeground()
         }
+    }
+
+    private fun blockApp(appName: String, pkg: String, foregroundPkg: String, onScreen: Set<String>) {
+        if (WebsiteAccessibilityService.isRunning) {
+            // Split-screen, floating window or picture-in-picture: the accessibility service
+            // covers that window. A full-screen block screen would only fill the other half.
+            if (pkg in WebsiteAccessibilityService.appsInSmallWindows) {
+                WebsiteAccessibilityService.refresh()
+                return
+            }
+            if (pkg == foregroundPkg && !checkingWindow) {
+                checkingWindow = true
+                blockWhenFullScreen(appName, pkg, 0, 0)
+            }
+            return
+        }
+        // Without the accessibility service we cannot cover one half. Going Home closes
+        // split-screen, and the block screen then opens in full screen.
+        if (onScreen.size > 1 && pkg in onScreen) {
+            val now = System.currentTimeMillis()
+            if (now - lastSentHome > 3_000) {
+                lastSentHome = now
+                try {
+                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to close split-screen", e)
+                }
+                handler.postDelayed({ launchBlockOverlay(appName, pkg) }, 700)
+            }
+            return
+        }
+        if (pkg == foregroundPkg) launchBlockOverlay(appName, pkg)
+    }
+
+    /**
+     * Opens the block screen once the app is seen filling the screen twice in a row. An app that
+     * is just opening into split-screen is reported as opened before its window is, and the block
+     * screen would then land in the other half, on top of an app that is not blocked.
+     */
+    private fun blockWhenFullScreen(appName: String, pkg: String, seen: Int, checks: Int) {
+        handler.postDelayed({
+            checkingWindow = false
+            WebsiteAccessibilityService.refresh() // also covers the app if it is in a small window
+            val stillBlocked = isPolling && TimerStateManager.blockedAppName(pkg) != null
+            if (stillBlocked && pkg !in WebsiteAccessibilityService.appsInSmallWindows) {
+                val nowSeen = if (pkg in WebsiteAccessibilityService.appsOnScreen) seen + 1 else 0
+                if (nowSeen >= 2) {
+                    launchBlockOverlay(appName, pkg)
+                } else if (checks < MAX_WINDOW_CHECKS) {
+                    checkingWindow = true
+                    blockWhenFullScreen(appName, pkg, nowSeen, checks + 1)
+                } else if (ForegroundDetector.detect(this)?.first == pkg) {
+                    launchBlockOverlay(appName, pkg) // its window cannot be read: block anyway
+                }
+            }
+        }, WINDOW_CHECK_MS)
     }
 
     private fun launchBlockOverlay(appName: String, packageName: String) {

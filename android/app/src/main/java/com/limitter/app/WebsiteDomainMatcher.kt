@@ -2,25 +2,23 @@ package com.limitter.app
 
 object WebsiteDomainMatcher {
 
-    val BROWSER_PACKAGES = setOf(
-        "com.android.chrome",
-        "com.chrome.beta",
-        "com.chrome.dev",
-        "com.chrome.canary",
-        "org.mozilla.firefox",
-        "org.mozilla.firefox_beta",
-        "com.opera.browser",
-        "com.opera.mini.native",
-        "com.brave.browser",
-        "com.microsoft.emmx",
-        "com.samsung.android.app.sbrowser",
-        "com.sec.android.app.sbrowser",
-        "com.duckduckgo.mobile.android",
-        "com.vivaldi.browser",
+    // The list of supported browsers lives in BrowserRegistry (one place to edit).
+    fun isBrowser(packageName: String): Boolean = BrowserRegistry.isBrowser(packageName)
+
+    private val ADDRESS = Regex(
+        "^([a-z][a-z0-9+.-]*://)?[\\p{L}\\p{N}_-]+(\\.[\\p{L}\\p{N}_-]+)+(:\\d+)?([/?#].*)?$",
+        RegexOption.IGNORE_CASE
     )
 
-    fun isBrowser(packageName: String): Boolean {
-        return BROWSER_PACKAGES.contains(packageName)
+    /**
+     * The web address shown by an address bar, or null for a hint or search words.
+     * Handles a bare address ("m.youtube.com") and Firefox's spoken form
+     * ("m.youtube.com. Search or enter address").
+     */
+    fun addressFrom(shown: CharSequence?): String? {
+        val text = shown?.filterNot { Character.getType(it) == Character.FORMAT.toInt() }?.toString()?.trim() ?: return null
+        val candidate = text.substringBefore(". ").trim()
+        return if (ADDRESS.matches(candidate)) candidate else null
     }
 
     fun extractDomain(url: String): String? {
@@ -38,8 +36,8 @@ object WebsiteDomainMatcher {
             cleaned = cleaned.substring(4)
         }
 
-        // Strip path
-        val slashIndex = cleaned.indexOf('/')
+        // Strip path, query and fragment
+        val slashIndex = cleaned.indexOfAny(charArrayOf('/', '?', '#'))
         if (slashIndex >= 0) {
             cleaned = cleaned.substring(0, slashIndex)
         }

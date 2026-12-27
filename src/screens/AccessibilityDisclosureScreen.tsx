@@ -146,14 +146,14 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
         <View style={[s.section, s.sectionFirst]}>
           <Text style={s.sectionTitle}>What data does Limitter access?</Text>
           <Text style={s.sectionBody}>
-            Limitter uses Android's Accessibility Service to read the URL (web address) displayed in your browser's address bar. This is the only data accessed through this permission.
+            Limitter uses Android's Accessibility Service to read the URL (web address) displayed in your browser's address bar, and the position of the browser window on your screen. This is the only data accessed through this permission. Limitter does not read page content, passwords or messages.
           </Text>
         </View>
 
         <View style={s.section}>
           <Text style={s.sectionTitle}>How is this data used?</Text>
           <Text style={s.sectionBody}>
-            The URLs are compared against the website time limits you have set. When your usage reaches a limit, Limitter blocks access to that website until the next daily reset or until you use an override credit. URLs are processed locally on your device and are not sent to any external server.
+            The URLs are compared against the website time limits you have set. When your usage reaches a limit, Limitter shows a block message over that web page until the next daily reset or until you use an override credit. The address bar and other websites keep working. URLs are processed locally on your device and are not sent to any external server.
           </Text>
         </View>
 

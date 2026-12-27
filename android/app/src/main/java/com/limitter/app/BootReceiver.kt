@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.ContextCompat
 
 /**
  * Restarts the limit enforcement after the phone reboots or the app is updated.
@@ -24,7 +25,7 @@ class BootReceiver : BroadcastReceiver() {
             }
             Log.w("LimitterBoot", "Restarting service after $action, timers=${TimerStateManager.activeTimers.size}")
             // No action: the service's sticky-restart branch loads the saved timers and polls.
-            app.startForegroundService(Intent(app, LimitterForegroundService::class.java))
+            ContextCompat.startForegroundService(app, Intent(app, LimitterForegroundService::class.java))
         } catch (e: Exception) {
             Log.e("LimitterBoot", "Could not restart service after $action", e)
         }

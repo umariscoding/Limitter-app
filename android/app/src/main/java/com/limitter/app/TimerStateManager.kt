@@ -148,6 +148,19 @@ object TimerStateManager {
 
     fun getWebsiteDomain(key: String): String = key.removePrefix("website:")
 
+    /** Name of the app if its limit is used up today, otherwise null. */
+    fun blockedAppName(pkg: String): String? =
+        activeTimers[pkg]?.takeIf { it.status == "blocked" && it.startDate == todayDate() }?.appName
+
+    /** Domain of the blocked website limit that covers this address, if any. */
+    fun blockedWebsiteFor(url: String): String? {
+        val today = todayDate()
+        return activeTimers.toMap().entries.firstOrNull { (key, timer) ->
+            isWebsiteTimer(key) && timer.status == "blocked" && timer.startDate == today &&
+                WebsiteDomainMatcher.matchesDomain(url, getWebsiteDomain(key))
+        }?.let { getWebsiteDomain(it.key) }
+    }
+
     fun markBlocked(pkg: String) {
         blockedPackages.add(pkg)
     }
