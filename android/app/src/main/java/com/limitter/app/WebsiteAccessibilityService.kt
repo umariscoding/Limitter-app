@@ -107,6 +107,13 @@ class WebsiteAccessibilityService : AccessibilityService() {
         // Browser events always matter. Other apps' events matter only while a panel is up,
         // so that it comes down as soon as the blocked window leaves the screen.
         if (!BrowserRegistry.isBrowser(event.packageName?.toString()) && panels.isEmpty()) return
+        // A window moved, opened or closed while a panel is up: follow it straight away.
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED && panels.isNotEmpty()) {
+            handler.removeCallbacks(syncRunnable)
+            syncPending = false
+            sync()
+            return
+        }
         // Pages fire many events a second; handle them in batches.
         if (syncPending) return
         syncPending = true
@@ -155,11 +162,7 @@ class WebsiteAccessibilityService : AccessibilityService() {
                     if (pkg in appsInSmallWindows) {
                         onBlocked = true
                         own.forEach { w ->
-                            // A hairline stays uncovered: Android stops reporting an unfocused window
-                            // that is completely covered, and we would lose track of it. It runs down
-                            // the side, because the system bars cover the top and bottom edges.
-                            val area = Rect(w.bounds).apply { right -= 2 }
-                            covers.add(Cover(w.id, appName, pkg, pkg, area))
+                            covers.add(Cover(w.id, appName, pkg, pkg, withHairline(w.bounds)))
                         }
                     }
                     continue
@@ -179,7 +182,10 @@ class WebsiteAccessibilityService : AccessibilityService() {
                     onBlocked = true
                     // Let the browser's own menu be used: it opens underneath the panel otherwise.
                     val menuOpen = own.any { it.id != w.id && it.scan?.web == null && Rect.intersects(it.bounds, page.second) }
-                    if (!menuOpen) covers.add(Cover(w.id, domain, domain, pkg, page.second))
+                    // In split-screen the keyboard can push the address bar off the screen, which
+                    // leaves only the page area visible.
+                    val area = if (fills(w)) page.second else withHairline(page.second)
+                    if (!menuOpen) covers.add(Cover(w.id, domain, domain, pkg, area))
                 }
             }
             urlsOnScreen = urls
@@ -193,6 +199,13 @@ class WebsiteAccessibilityService : AccessibilityService() {
             Log.e(TAG, "sync failed", e)
         }
     }
+
+    /**
+     * Leaves a hairline uncovered: Android stops reporting an unfocused window that is completely
+     * covered, and we would lose track of it. It runs down the side, because the system bars
+     * cover the top and bottom edges.
+     */
+    private fun withHairline(area: Rect) = Rect(area).apply { right -= 2 }
 
     /** Takes all panels down and lets other apps play sound again. */
     private fun removeAll() {
@@ -226,7 +239,10 @@ class WebsiteAccessibilityService : AccessibilityService() {
         }
         val url = scan.looseAddress ?: lastUrl[w.pkg] ?: return null
         // Leave the address bar's strip free, so swiping down there brings it back.
-        val known = lastPageBounds[w.pkg]?.takeIf { it.first == w.bounds }?.second
+        // The keyboard moves split-screen windows without resizing them.
+        val known = lastPageBounds[w.pkg]
+            ?.takeIf { it.first.width() == w.bounds.width() && it.first.height() == w.bounds.height() }
+            ?.let { (window, page) -> Rect(page).apply { offset(w.bounds.left - window.left, w.bounds.top - window.top) } }
         val area = if (known != null) Rect(web).apply { intersect(known) }
             else Rect(web.left, web.top + dp(56), web.right, web.bottom)
         return Pair(url, area)
