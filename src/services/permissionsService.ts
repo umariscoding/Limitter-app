@@ -9,7 +9,7 @@ import {
 import { showAlert } from '../components/AppAlert';
 
 import { LimitterModule, warnIfCustomNativeMissing } from "../config/nativeModules";
-import { logAnalyticsEvent } from "./analyticsService";
+import { logAnalyticsEvent, logPermissionsCompleted } from "./analyticsService";
 
 // Must match android/app/src/main/res/values/strings.xml app_name (launcher + Usage access list).
 const ANDROID_APP_LABEL = "Limitter";
@@ -42,6 +42,43 @@ async function wasBatteryPrompted(): Promise<boolean> {
 }
 async function markBatteryPrompted(): Promise<void> {
   try { await AsyncStorage.setItem(BATTERY_PROMPTED_KEY, "1"); } catch { /* best effort */ }
+}
+
+// These brands stop apps from starting after a restart until the user allows it on
+// a screen of the brand's own. Android can't tell us whether it is allowed, so
+// explain it once and leave it there.
+const AUTOSTART_BRANDS = ["xiaomi", "redmi", "poco", "oppo", "realme", "vivo", "iqoo", "huawei", "honor"];
+const AUTOSTART_PROMPTED_KEY = "@limitter_autostart_prompted";
+
+async function showAutostartHelpOnce(): Promise<void> {
+  const brand = String(LimitterModule?.manufacturer || "").toLowerCase();
+  if (!AUTOSTART_BRANDS.includes(brand) || !LimitterModule?.openAutostartSettings) return;
+  try {
+    if ((await AsyncStorage.getItem(AUTOSTART_PROMPTED_KEY)) === "1") return;
+    await AsyncStorage.setItem(AUTOSTART_PROMPTED_KEY, "1");
+  } catch {
+    return; // Can't remember the answer, so don't risk asking on every launch.
+  }
+
+  const open = await new Promise<boolean>((resolve) => {
+    showAlert(
+      "Keep limits on after a restart",
+      "Your phone may stop " + ANDROID_APP_LABEL + " from starting again after a restart.\n\n" +
+        "On the next screen, find " + ANDROID_APP_LABEL + " and allow auto start. Some phones call it auto launch.",
+      [
+        { text: "Not now", style: "cancel", onPress: () => resolve(false) },
+        { text: "Open settings", onPress: () => resolve(true) },
+      ],
+    );
+  });
+  if (!open) return;
+  const waiter = waitForNextForeground();
+  try {
+    await LimitterModule.openAutostartSettings();
+  } catch {
+    return; // Nothing opened, so there is no return to wait for.
+  }
+  await waiter;
 }
 
 // PowerManager.isIgnoringBatteryOptimizations() can briefly still report the
@@ -211,6 +248,18 @@ export const checkPermissions = async (): Promise<PermissionStatus> => {
   }
 };
 
+// Onboarding shows the prompts itself. Home opens right after it and must not
+// repeat them to someone who just said no, so it skips them that one time.
+let skipNextHomePrompt = false;
+export const skipPermissionsOnNextHome = () => { skipNextHomePrompt = true; };
+export const requestPermissionsOnHome = async (): Promise<void> => {
+  if (skipNextHomePrompt) {
+    skipNextHomePrompt = false;
+    return;
+  }
+  await requestRequiredPermissions();
+};
+
 export const requestRequiredPermissions = async (): Promise<PermissionStatus> => {
   let status = await checkPermissions();
 
@@ -237,7 +286,14 @@ export const requestRequiredPermissions = async (): Promise<PermissionStatus> =>
 
   for (;;) {
     const step = getFirstMissingStep(status, skipped);
-    if (!step) return status;
+    if (!step) {
+      if (status.notifications && status.usage && status.overlay && status.battery) {
+        logPermissionsCompleted();
+      }
+      // Without these two nothing can be blocked, so a restart doesn't matter yet.
+      if (status.usage && status.overlay) await showAutostartHelpOnce();
+      return status;
+    }
 
     attempts[step] += 1;
     const maxAttempts =

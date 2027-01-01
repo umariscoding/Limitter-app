@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LimitterModule } from '../config/nativeModules';
+import { logAnalyticsEvent } from '../services/analyticsService';
 import { checkPermissions } from '../services/permissionsService';
 import { colors, font, radius } from '../theme';
 
@@ -68,6 +69,7 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
   const [previouslyAccepted, setPreviouslyAccepted] = useState(false);
 
   useEffect(() => {
+    logAnalyticsEvent('accessibility_viewed');
     isAccessibilityDisclosureAccepted().then(setPreviouslyAccepted);
   }, []);
 
@@ -84,11 +86,17 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
       }
 
       const granted = await openAndWaitForAccessibility();
+      if (granted) logAnalyticsEvent('accessibility_granted');
       onComplete(granted);
     } catch (err) {
       console.warn('[AccessibilityDisclosure] enabling accessibility failed:', err);
       onComplete(false);
     }
+  };
+
+  const handleDecline = () => {
+    logAnalyticsEvent('accessibility_declined');
+    onDecline();
   };
 
   if (previouslyAccepted) {
@@ -121,7 +129,7 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
           </TouchableOpacity>
 
           <TouchableOpacity
-            onPress={onDecline}
+            onPress={handleDecline}
             activeOpacity={0.7}
             style={s.declineBtn}
           >
@@ -196,7 +204,7 @@ const AccessibilityDisclosureScreen: React.FC<Props> = ({ onComplete, onDecline 
         </TouchableOpacity>
 
         <TouchableOpacity
-          onPress={onDecline}
+          onPress={handleDecline}
           activeOpacity={0.7}
           style={s.declineBtn}
         >

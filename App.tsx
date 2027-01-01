@@ -4,7 +4,7 @@ import ErrorBoundary from "./src/components/ErrorBoundary";
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from "@expo-google-fonts/geist";
 import { GeistMono_400Regular, GeistMono_500Medium } from "@expo-google-fonts/geist-mono";
 import SplashView from "./src/components/SplashView";
-import { Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
+import { AppState, Linking, View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NavigationContainer,
@@ -17,6 +17,7 @@ import { UsageContextProvider } from "./src/context/UsageContext";
 import { PolicyContextProvider, usePolicyContext } from "./src/context/PolicyContext";
 import { onAuthStateChanged } from "./src/auth/firebaseAuthService";
 import { refreshBootstrap } from "./src/services/bootstrapService";
+import { logActiveToday } from "./src/services/analyticsService";
 import { startTimerRealtimeTracking, stopTimerRealtimeTracking } from "./src/services/timerRealtimeService";
 import { getOverrideBalanceAPI, useOverrideAPI } from "./src/services/overrideService";
 import { grantTemporaryOverrideAccess, grantTemporaryWebsiteOverride } from "./src/services/appBlockerService";
@@ -24,6 +25,8 @@ import { resolveCurrentDeviceId } from "./src/services/currentDeviceService";
 import { getPolicyPackageKey } from "./src/utils/policyMapper";
 import { useFcm } from "./src/hooks/useFcm";
 import { AppAlertProvider } from "./src/components/AppAlert";
+import OnboardingScreen from "./src/screens/OnboardingScreen";
+import { useOnboardingGate } from "./src/hooks/useOnboardingGate";
 import TermsAndConditionsScreen, { isTermsAcceptedForAccount } from "./src/screens/TermsAndConditionsScreen";
 
 const navigationRef = createNavigationContainerRef<any>();
@@ -223,6 +226,18 @@ function AppInner(): React.JSX.Element {
     return unsubscribe;
   }, []);
 
+  // Limitter's process often stays alive for days, so a cold start alone misses
+  // most returning users. Count the day whenever the app comes to the screen.
+  const signedInUid = user?.uid;
+  React.useEffect(() => {
+    if (!signedInUid) return;
+    if (AppState.currentState === "active") logActiveToday();
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") logActiveToday();
+    });
+    return () => sub.remove();
+  }, [signedInUid]);
+
   React.useEffect(() => {
     startTimerRealtimeTracking();
     return () => {
@@ -280,6 +295,12 @@ function AppInner(): React.JSX.Element {
     };
   }, [accountId, termsAccountId]);
 
+  const { gate: onboardingGate, finish: finishOnboarding } = useOnboardingGate(
+    accountId,
+    user?.accountCreatedAtMs,
+    termsAccepted && termsAccountId === accountId,
+  );
+
   if (bootstrapError) {
     return (
       <View style={errorStyles.container}>
@@ -316,6 +337,9 @@ function AppInner(): React.JSX.Element {
       />
     );
   }
+
+  if (accountId && onboardingGate === 'checking') return <SplashView />;
+  if (accountId && onboardingGate === 'show') return <OnboardingScreen onFinish={finishOnboarding} />;
 
   return (
     <NavigationContainer

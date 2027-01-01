@@ -25,7 +25,9 @@
       android:name=".BootReceiver"
       android:enabled="true"
       android:exported="true">
-      <intent-filter>
+      <!-- Android tells apps about a restart one by one. 999 is the highest an app may
+           ask for; without it, blocked apps stayed open for over a minute. -->
+      <intent-filter android:priority="999">
         <action android:name="android.intent.action.BOOT_COMPLETED"/>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
       </intent-filter>

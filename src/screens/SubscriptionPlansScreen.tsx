@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { Check, X, Zap, ShieldCheck, ChevronRight } from 'lucide-react-native';
 import { subscriptionPlans } from '../data/appData';
 import { useUser } from '../context/UserContext';
 import { useBilling, PlanCode, BillingCycle } from '../hooks/useBilling';
+import { logAnalyticsEvent } from '../services/analyticsService';
 import { normalizePlan } from '../utils/planRules';
 import SideDrawer from '../components/SideDrawer';
 import BackButton from '../components/BackButton';
@@ -64,6 +65,8 @@ export default function SubscriptionPlansScreen() {
   });
   const [isProcessing, setIsProcessing] = useState(false);
 
+  useEffect(() => { logAnalyticsEvent('plans_viewed'); }, []);
+
   const selectedPlan =
     subscriptionPlans.find(p => p.id === selectedPlanId) || subscriptionPlans[1];
   const isCurrentPlan = normalizePlan(selectedPlan.name) === currentUserPlan;
@@ -91,6 +94,8 @@ export default function SubscriptionPlansScreen() {
     }
 
     setIsProcessing(true);
+    const purchase = { product: 'plan', plan: newPlan, cycle: selectedCycle };
+    logAnalyticsEvent('purchase_started', purchase);
     try {
       await buyPlan(newPlan, selectedCycle);
       const cycleLabel = selectedCycle === 'yearly' ? 'yearly' : 'monthly';
@@ -101,7 +106,9 @@ export default function SubscriptionPlansScreen() {
         },
       ]);
     } catch (error: any) {
-      if (USER_CANCEL_CODES.has(error?.code)) return;
+      const closed = USER_CANCEL_CODES.has(error?.code);
+      logAnalyticsEvent('purchase_not_completed', { ...purchase, reason: closed ? 'closed' : 'error' });
+      if (closed) return;
       showAlert('Error', error?.message || 'Failed to upgrade plan.');
     } finally {
       setIsProcessing(false);

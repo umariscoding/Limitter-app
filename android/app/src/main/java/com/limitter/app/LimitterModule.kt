@@ -1,7 +1,9 @@
 package com.limitter.app
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -21,6 +23,9 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
 
     override fun getName(): String = "LimitterModule"
+
+    override fun getConstants(): MutableMap<String, Any> =
+        hashMapOf("appVersion" to BuildConfig.VERSION_NAME, "manufacturer" to Build.MANUFACTURER)
 
     /**
      * Null-safe string read: ReadableMap.getString throws if the JS value is a number (or any
@@ -114,6 +119,24 @@ class LimitterModule(private val reactContext: ReactApplicationContext) :
     @ReactMethod
     fun requestBatteryOptimizationExemption(promise: Promise) {
         openSystemSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${reactContext.packageName}"), promise)
+    }
+
+    // Phone makers keep their "auto start" list on a screen of their own. Android has no
+    // standard way to open it, so fall back to the app's info page.
+    @ReactMethod
+    fun openAutostartSettings(promise: Promise) {
+        val screens = listOf(
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        ).map { (pkg, screen) -> Intent().setComponent(ComponentName(pkg, screen)) }
+        val appInfo = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${reactContext.packageName}"))
+        startFirst(promise, *screens.toTypedArray(), appInfo)
     }
 
     @ReactMethod

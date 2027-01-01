@@ -34,6 +34,8 @@ interface CreateLimitModalProps {
   onSubmit: (state: CreateLimitState) => void;
   existingTargetKeys?: Set<string>;
   planLimits?: PlanLimitsData | null;
+  // Onboarding: pick one app for the list instead of creating a limit right away.
+  appOnly?: boolean;
 }
 
 const CATEGORIES = ['Social Media', 'Video Streaming', 'Gaming', 'Productivity', 'Education'];
@@ -55,7 +57,7 @@ function Segmented<T extends string>({ options, value, onChange }: { options: { 
   );
 }
 
-export default function CreateLimitModal({ visible, onClose, onSubmit, existingTargetKeys, planLimits }: CreateLimitModalProps) {
+export default function CreateLimitModal({ visible, onClose, onSubmit, existingTargetKeys, planLimits, appOnly }: CreateLimitModalProps) {
   const [targetType, setTargetType] = useState<'app' | 'category' | 'website'>('app');
   const [timerType, setTimerType] = useState<'combined' | 'single' | 'clock'>('combined');
   const [createAppName, setCreateAppName] = useState('');
@@ -160,20 +162,24 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
           <View style={s.handle} />
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <View style={s.titleRow}>
-              <Text style={s.title}>New limit</Text>
-              {planLimits?.maxPolicies !== -1 && planLimits?.maxPolicies !== undefined && (
+              <Text style={s.title}>{appOnly ? 'Choose an app' : 'New limit'}</Text>
+              {!appOnly && planLimits?.maxPolicies !== -1 && planLimits?.maxPolicies !== undefined && (
                 <Text style={s.limitCounter}>
                   {`${planLimits.currentPolicies} of ${planLimits.maxPolicies} used`}
                 </Text>
               )}
             </View>
 
-            <Text style={s.label}>Limit for</Text>
-            <Segmented
-              options={[{ key: 'app', label: 'App' }, { key: 'website', label: 'Website' }]}
-              value={targetType === 'category' ? 'app' : (targetType as 'app' | 'website')}
-              onChange={setTargetType as any}
-            />
+            {appOnly ? null : (
+              <>
+                <Text style={s.label}>Limit for</Text>
+                <Segmented
+                  options={[{ key: 'app', label: 'App' }, { key: 'website', label: 'Website' }]}
+                  value={targetType === 'category' ? 'app' : (targetType as 'app' | 'website')}
+                  onChange={setTargetType as any}
+                />
+              </>
+            )}
 
             {targetType === 'app' ? (
               <View style={s.group}>
@@ -251,11 +257,13 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               </View>
             ) : (
               <>
-                <Segmented
-                  options={[{ key: 'combined', label: 'Duration' }, { key: 'clock', label: 'Until a time' }]}
-                  value={timerType as 'combined' | 'clock'}
-                  onChange={setTimerType as any}
-                />
+                {appOnly ? null : (
+                  <Segmented
+                    options={[{ key: 'combined', label: 'Duration' }, { key: 'clock', label: 'Until a time' }]}
+                    value={timerType as 'combined' | 'clock'}
+                    onChange={setTimerType as any}
+                  />
+                )}
                 {timerType === 'combined' ? (
                   <View style={[s.timeRow, s.group]}>
                     {[{ label: 'Hours', val: hours, set: setHours }, { label: 'Minutes', val: minutes, set: setMinutes }].map(f => (
@@ -296,7 +304,7 @@ export default function CreateLimitModal({ visible, onClose, onSubmit, existingT
               <Text style={s.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.actionBtn, s.createBtn]} onPress={handleSubmit} activeOpacity={0.85}>
-              <Text style={s.createText}>Create limit</Text>
+              <Text style={s.createText}>{appOnly ? 'Add app' : 'Create limit'}</Text>
             </TouchableOpacity>
           </View>
         </View>

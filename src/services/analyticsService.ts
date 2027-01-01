@@ -1,51 +1,76 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API } from "../config/config";
+import { auth } from "../config/firebase";
 import axiosService from "./axiosService";
+import { getInstallId } from "./installInfo";
 
 // Funnel-tracking events the backend accepts from the client (see
 // CLIENT_EVENT_NAMES in limitter-api). Milestones the backend can already
-// observe itself (signup, first limit, override use) are logged server-side
-// instead and aren't listed here.
+// observe itself (signup, first limit, override use, purchases) are logged
+// server-side instead and aren't listed here.
 export type ClientAnalyticsEvent =
   | "app_open"
+  | "app_active"
   | "signup_started"
   | "permission_step_viewed"
   | "permission_granted"
-  | "permission_denied";
+  | "permission_denied"
+  | "permissions_completed"
+  | "accessibility_viewed"
+  | "accessibility_granted"
+  | "accessibility_declined"
+  | "plans_viewed"
+  | "purchase_started"
+  | "purchase_not_completed"
+  | "onboarding_started"
+  | "onboarding_goals_chosen"
+  | "onboarding_skipped"
+  | "onboarding_completed";
 
-const SESSION_ID_KEY = "@limitter_analytics_session_id";
-
-let cachedSessionId: string | null = null;
-
-async function getOrCreateSessionId(): Promise<string> {
-  if (cachedSessionId) return cachedSessionId;
-  try {
-    const existing = await AsyncStorage.getItem(SESSION_ID_KEY);
-    if (existing) {
-      cachedSessionId = existing;
-      return existing;
-    }
-    const fresh = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    await AsyncStorage.setItem(SESSION_ID_KEY, fresh);
-    cachedSessionId = fresh;
-    return fresh;
-  } catch {
-    // Storage unavailable — fall back to an in-memory id for this run only.
-    cachedSessionId = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    return cachedSessionId;
-  }
-}
-
-// Fire-and-forget by design — analytics must never block or fail the UI
-// action it's observing.
+// Never throws: analytics must not block or fail the UI action it's observing.
+// Resolves to true once the server has the event.
 export async function logAnalyticsEvent(
   eventName: ClientAnalyticsEvent,
   metadata?: Record<string, any>,
-): Promise<void> {
+): Promise<boolean> {
   try {
-    const sessionId = await getOrCreateSessionId();
+    const sessionId = await getInstallId();
     await axiosService.post(API.AnalyticsEvent, { eventName, sessionId, metadata });
+    return true;
   } catch (err) {
     console.warn(`[analyticsService] Failed to log "${eventName}":`, err);
+    return false;
   }
+}
+
+const inFlight = new Set<string>();
+
+// Sends the event unless `value` was already sent under `key`. Only remembered
+// after the server has it, so an offline attempt is tried again next time.
+async function logOnce(eventName: ClientAnalyticsEvent, key: string, value: string): Promise<void> {
+  if (inFlight.has(key)) return;
+  inFlight.add(key);
+  try {
+    if ((await AsyncStorage.getItem(key)) === value) return;
+    if (await logAnalyticsEvent(eventName)) await AsyncStorage.setItem(key, value);
+  } catch {
+    /* best effort */
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+// The signed-in user has the app on screen today. Sent once a day; this is what
+// day 1, 7 and 30 retention is counted from.
+export async function logActiveToday(): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  const now = new Date();
+  const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  await logOnce("app_active", "@limitter_active_day", `${uid}|${day}`);
+}
+
+export async function logPermissionsCompleted(): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (uid) await logOnce("permissions_completed", "@limitter_permissions_completed", uid);
 }

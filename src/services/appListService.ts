@@ -6,6 +6,7 @@ export interface InstalledApp {
   packageName: string;
   appName: string;
   icon?: string;
+  isGame?: boolean;
 }
 
 let cachedApps: InstalledApp[] | null = null;
@@ -17,6 +18,7 @@ export const getInstalledApps = async (): Promise<InstalledApp[]> => {
       const normalized = (Array.isArray(apps) ? apps : []).map((app: any) => ({
         appName: app?.appName || app?.name || '',
         packageName: app?.packageName || app?.package || '',
+        isGame: app?.isGame === true,
       }));
 
       const validApps = normalized.filter(

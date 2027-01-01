@@ -2,6 +2,7 @@ import type { AxiosInstance, AxiosRequestConfig, AxiosResponse as RawAxiosRespon
 import axios from "axios";
 import { BASE_URL } from "../config/config";
 import { auth } from "../config/firebase";
+import { getAppVersion, getInstallId } from "./installInfo";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -34,6 +35,11 @@ class AxiosService {
   private setupInterceptors() {
     this.axiosInstance.interceptors.request.use(
       async (config) => {
+        // Lets the server split its numbers by app version and recognise test phones.
+        const version = getAppVersion();
+        if (version) config.headers["X-App-Version"] = version;
+        config.headers["X-Session-Id"] = await getInstallId();
+
         const user = auth.currentUser;
         if (user) {
           const token = await user.getIdToken(true);

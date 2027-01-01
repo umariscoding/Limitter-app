@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Minus, Plus } from 'lucide-react-native';
 import { useBilling } from '../hooks/useBilling';
+import { logAnalyticsEvent } from '../services/analyticsService';
 import { showAlert } from '../components/AppAlert';
 import { colors, font, radius, tabular } from '../theme';
 
@@ -67,6 +68,8 @@ export default function BuyOverridesScreen() {
         }
 
         setIsProcessing(true);
+        const purchase = { product: 'override', quantity: count };
+        logAnalyticsEvent('purchase_started', purchase);
         try {
             const result = await buyOverrides(count);
             const credits = result?.appliedCredits ?? count;
@@ -79,7 +82,9 @@ export default function BuyOverridesScreen() {
                 }],
             );
         } catch (error: any) {
-            if (USER_CANCEL_CODES.has(error?.code)) return;
+            const closed = USER_CANCEL_CODES.has(error?.code);
+            logAnalyticsEvent('purchase_not_completed', { ...purchase, reason: closed ? 'closed' : 'error' });
+            if (closed) return;
             showAlert('Error', error?.message || 'Failed to purchase overrides.');
         } finally {
             setIsProcessing(false);

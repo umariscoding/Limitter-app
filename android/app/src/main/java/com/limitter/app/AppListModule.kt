@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 
@@ -51,6 +52,7 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
                 val map = WritableNativeMap()
                 map.putString("packageName", packageName)
                 map.putString("appName", appName)
+                map.putBoolean("isGame", isGame(info.activityInfo?.applicationInfo))
 
                 result.pushMap(map)
             }
@@ -59,6 +61,14 @@ class AppListModule(private val reactContext: ReactApplicationContext) :
         } catch (e: Exception) {
             promise.reject("APP_LIST_ERROR", e.message, e)
         }
+    }
+
+    // What the app's own developer declared; older games only set the flag.
+    @Suppress("DEPRECATION")
+    private fun isGame(app: ApplicationInfo?): Boolean {
+        if (app == null) return false
+        if (app.flags and ApplicationInfo.FLAG_IS_GAME != 0) return true
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && app.category == ApplicationInfo.CATEGORY_GAME
     }
 
     // Icons are fetched one app at a time (and cached in JS) instead of being

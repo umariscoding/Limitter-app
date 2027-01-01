@@ -44,7 +44,7 @@ import { formatTotalUsageFromLimits } from '../helpers/helper';
 import { getPlanLimits, canCreatePolicy, invalidatePlanCache, type PlanLimits } from '../services/planGuardService';
 import { useLockStateSync } from '../hooks/useLockStateSync';
 import { useResetSchedule } from '../hooks/useResetSchedule';
-import { requestRequiredPermissions } from '../services/permissionsService';
+import { requestPermissionsOnHome } from '../services/permissionsService';
 import { getPolicyPackageKey } from '../utils/policyMapper';
 import { formatPlanName } from '../utils/planRules';
 import { Toast } from '../../components';
@@ -125,8 +125,8 @@ export default function DashboardScreen() {
   );
 
   useEffect(() => {
-    requestRequiredPermissions().catch(err =>
-      console.error('[DashboardScreen] requestRequiredPermissions failed:', err),
+    requestPermissionsOnHome().catch(err =>
+      console.error('[DashboardScreen] requestPermissionsOnHome failed:', err),
     );
     cleanupStaleMarkers().catch(err =>
       console.error('[DashboardScreen] cleanupStaleMarkers failed:', err),

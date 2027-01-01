@@ -10,6 +10,7 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { type User as FirebaseUser } from "firebase/auth";
 import { getPlanOverrideLimit } from "../utils/planRules";
+import { timestampToMs } from "../utils/onboarding";
 
 const SUBSCRIPTION_CACHE_KEY = "@limitter/subscription";
 const OFFLINE_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -21,6 +22,7 @@ export interface AccountContext {
   email: string;
   displayName: string | null;
   accountId: string;
+  accountCreatedAtMs?: number | null;
   planCode: PlanCode;
   device: {
     deviceId: string;
@@ -102,6 +104,7 @@ function parseAccountData(data: any, existing?: AccountContext | null): AccountC
       existing?.accountId ||
       data.uid ||
       "",
+    accountCreatedAtMs: timestampToMs(data.account?.createdAt) ?? existing?.accountCreatedAtMs ?? null,
     planCode,
     device: data.device
       ? { deviceId: data.device.deviceId, installationId: data.device.installationId }
